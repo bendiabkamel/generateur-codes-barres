@@ -1,0 +1,2878 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étiquettes — Générateur de codes-barres PDF &amp; Excel</title>
+  <meta name="description" content="Extrayez les numéros de série d'un PDF ou d'un Excel Odoo et imprimez leurs codes-barres Code 128 en A4 ou sur étiquettes thermiques. 100 % local, dans votre navigateur.">
+  <meta name="theme-color" content="#f4f1e9">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101c18'/%3E%3Crect x='7' y='9' width='3' height='22' rx='1' fill='%23fffdf8'/%3E%3Crect x='12.5' y='9' width='2' height='22' rx='.8' fill='%23fffdf8'/%3E%3Crect x='17' y='9' width='5' height='22' rx='1' fill='%23ff6b3d'/%3E%3Crect x='24.5' y='9' width='2' height='22' rx='.8' fill='%23fffdf8'/%3E%3Crect x='29' y='9' width='3.5' height='22' rx='1' fill='%23fffdf8'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style id="appStyles">
+    /* ============================================================
+       Étiquettes — feuille de style
+       1. Fondations & tokens
+       2. En-tête, héros, zone de dépôt
+       3. Espace de travail (résumé, aperçu, options)
+       4. Impressions
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --paper: #f4f1e9;
+      --paper-2: #eae5d9;
+      --surface: #fffdf8;
+      --surface-2: #faf7f0;
+      --ink: #101c18;
+      --ink-2: #23332d;
+      --ink-soft: #3e4d47;
+      --muted: #5f6b66;
+      --line: rgba(16, 28, 24, .12);
+      --line-strong: rgba(16, 28, 24, .23);
+      --accent: #ff6b3d;
+      --accent-hover: #ff8059;
+      --accent-strong: #c23d1b;
+      --accent-soft: #ffe5d9;
+      --green: #137a5b;
+      --green-soft: #e1f2eb;
+      --amber: #8a5208;
+      --amber-soft: #fff0d5;
+      --amber-line: #efd29a;
+      --red: #b42318;
+      --red-soft: #fde9e5;
+      --shadow-xl: 0 36px 80px -40px rgba(16, 28, 24, .42), 0 6px 18px rgba(16, 28, 24, .05);
+      --shadow-md: 0 20px 46px -30px rgba(16, 28, 24, .32), 0 2px 8px rgba(16, 28, 24, .04);
+      --shadow-sm: 0 2px 8px rgba(16, 28, 24, .05);
+      --font-ui: "Manrope", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --page-pad: clamp(16px, 3vw, 24px);
+    }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
+    body {
+      overflow-x: clip;
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.55;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(1100px 560px at 92% -12%, rgba(255, 107, 61, .17), transparent 64%),
+        radial-gradient(860px 580px at -12% 34%, rgba(19, 122, 91, .085), transparent 62%),
+        linear-gradient(180deg, #f6f3ec 0%, #f2eee5 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    svg { flex: none; }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0);
+      white-space: nowrap; border: 0;
+    }
+    :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; border-radius: 6px; }
+    ::selection { background: var(--accent-soft); color: var(--ink); }
+
+    .skip-link {
+      position: fixed; top: 10px; left: 12px; z-index: 300;
+      transform: translateY(-160%);
+      background: var(--ink); color: #fffdf8;
+      padding: 10px 16px; border-radius: 10px;
+      font-weight: 700; font-size: 13px; text-decoration: none;
+      transition: transform .18s ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    /* ---------- Boutons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 42px; padding: 10px 20px;
+      border: 1.5px solid transparent; border-radius: 999px;
+      font-family: var(--font-ui); font-size: 13.5px; font-weight: 800; line-height: 1.2;
+      letter-spacing: -.01em; text-decoration: none; white-space: nowrap;
+      cursor: pointer; user-select: none;
+      transition: transform .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, opacity .18s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn svg { width: 18px; height: 18px; }
+    .btn-accent { background: var(--accent); color: #18120e; box-shadow: 0 14px 26px -14px rgba(194, 61, 27, .72); }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-dark { background: var(--ink); color: #fffdf8; }
+    .btn-dark:hover:not(:disabled) { background: var(--ink-2); }
+    .btn-outline { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+    .btn-outline:hover:not(:disabled) { background: rgba(16, 28, 24, .055); border-color: var(--ink); }
+    .btn-quiet { background: transparent; color: var(--ink-soft); border-color: transparent; }
+    .btn-quiet:hover:not(:disabled) { background: rgba(16, 28, 24, .06); color: var(--ink); }
+    .btn-lg { min-height: 52px; padding: 14px 26px; font-size: 15px; }
+    .btn-sm { min-height: 36px; padding: 8px 15px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+    .btn:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; transform: none; }
+    .btn-count {
+      display: inline-grid; place-items: center; min-width: 32px;
+      padding: 4px 8px; border-radius: 999px;
+      background: rgba(24, 18, 14, .13);
+      font: 500 11.5px/1 var(--font-mono);
+    }
+
+    /* ---------- En-tête ---------- */
+    .topbar { position: relative; z-index: 30; padding: 20px 0 8px; }
+    .topbar-inner {
+      width: min(1240px, calc(100% - 2 * var(--page-pad)));
+      margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px; flex: none;
+      display: grid; place-items: center;
+      background: var(--ink);
+      box-shadow: 0 10px 20px -12px rgba(16, 28, 24, .65);
+    }
+    .brand-mark svg { width: 27px; height: 27px; display: block; }
+    .brand-word { font-size: 23px; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+    .brand-word i { font-style: normal; color: var(--accent-strong); }
+    .topbar-actions { display: flex; align-items: center; gap: 9px; }
+    .local-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 999px;
+      background: rgba(255, 253, 248, .6); border: 1px solid var(--line);
+      color: var(--ink-soft); font-size: 12px; font-weight: 700; white-space: nowrap;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+    .local-pill svg { width: 14px; height: 14px; color: var(--green); }
+
+    main { display: block; }
+
+    /* ---------- Héros + dépôt ---------- */
+    .intro {
+      position: relative;
+      width: min(1240px, calc(100% - 2 * var(--page-pad)));
+      margin: 0 auto;
+      padding: clamp(26px, 4.8vh, 56px) 0 clamp(56px, 8vh, 92px);
+      display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+      gap: clamp(36px, 6vw, 86px); align-items: center;
+      min-height: min(720px, calc(100vh - 164px));
+    }
+    .intro::before {
+      content: ""; position: absolute; inset: 0 -40px;
+      background-image: radial-gradient(rgba(16, 28, 24, .1) .8px, transparent .8px);
+      background-size: 22px 22px;
+      -webkit-mask-image: radial-gradient(ellipse at 30% 45%, #000 0%, transparent 64%);
+      mask-image: radial-gradient(ellipse at 30% 45%, #000 0%, transparent 64%);
+      opacity: .55; pointer-events: none; z-index: -1;
+    }
+    .eyebrow {
+      display: flex; align-items: center; gap: 10px;
+      margin: 0 0 18px;
+      font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .eyebrow::before { content: ""; width: 24px; height: 2px; border-radius: 2px; background: var(--accent); flex: none; }
+    .hero-copy { position: relative; min-width: 0; }
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(3.05rem, 5.25vw, 4.85rem);
+      line-height: .95; letter-spacing: -.06em; font-weight: 800;
+      text-wrap: balance;
+    }
+    .hero-copy h1 em {
+      display: inline-block; margin-top: .02em;
+      font-family: var(--font-display); font-style: italic; font-weight: 400;
+      font-size: 1.13em; line-height: .82; letter-spacing: -.018em;
+      color: var(--accent-strong);
+    }
+    .lede {
+      margin: 26px 0 0; max-width: 49ch;
+      font-size: clamp(1rem, 1.25vw, 1.12rem); line-height: 1.68; color: var(--ink-soft);
+    }
+    .hero-points {
+      margin-top: 34px; max-width: 590px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+      padding-top: 22px; border-top: 1px solid var(--line);
+    }
+    .hero-point strong { display: block; font-size: 13px; font-weight: 800; letter-spacing: -.015em; }
+    .hero-point span { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+
+    .hero-upload { position: relative; min-width: 0; }
+    .hero-upload::before {
+      content: ""; position: absolute; z-index: 0;
+      top: -24px; right: -14px; width: 150px; height: 90px;
+      border-radius: 14px; border: 1px solid var(--line);
+      background-color: #fffdf8;
+      background-image: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 8px, transparent 8px 10px, var(--ink) 10px 11px, transparent 11px 15px);
+      background-size: 100% 36px; background-position: 14px 16px; background-repeat: no-repeat;
+      transform: rotate(5deg);
+      box-shadow: 0 14px 30px -20px rgba(16, 28, 24, .45);
+      opacity: .9;
+    }
+    .hero-upload::after {
+      content: ""; position: absolute; z-index: 0;
+      left: -18px; bottom: -18px; width: 92px; height: 92px; border-radius: 24px;
+      background: var(--accent); opacity: .9; transform: rotate(-8deg);
+      box-shadow: 0 20px 34px -22px rgba(194, 61, 27, .8);
+    }
+    .upload-card {
+      position: relative; z-index: 1;
+      padding: 12px;
+      border: 1px solid rgba(16, 28, 24, .1); border-radius: 30px;
+      background: var(--surface);
+      box-shadow: var(--shadow-xl);
+    }
+    .upload-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 12px 12px; }
+    .mini-label { font-size: 10.5px; font-weight: 800; letter-spacing: .16em; color: var(--muted); }
+    .local-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--green-soft); color: var(--green);
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .local-tag svg { width: 12px; height: 12px; }
+    .dropzone {
+      position: relative; overflow: hidden;
+      padding: 34px 26px 28px; text-align: center;
+      border: 1.5px dashed rgba(16, 28, 24, .28); border-radius: 21px;
+      background: linear-gradient(180deg, #fffefb 0%, #f9f5ed 100%);
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .dropzone:hover { border-color: var(--accent-strong); background: linear-gradient(180deg, #fffdf9 0%, #fff3ea 100%); }
+    .drop-icon {
+      position: relative; width: 76px; height: 76px; margin: 0 auto 20px;
+      display: grid; place-items: center; border-radius: 22px;
+      background: var(--ink); color: #fffdf8;
+      box-shadow: 0 18px 30px -18px rgba(16, 28, 24, .7);
+      transition: transform .25s ease;
+    }
+    .dropzone:hover .drop-icon { transform: translateY(-3px) rotate(-2deg); }
+    .drop-icon::after {
+      content: ""; position: absolute; top: -5px; right: -5px;
+      width: 19px; height: 19px; border-radius: 50%;
+      background: var(--accent); border: 3px solid var(--surface);
+    }
+    .drop-icon svg { width: 38px; height: 38px; }
+    .dropzone h2 { margin: 0; font-size: clamp(1.35rem, 2vw, 1.62rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
+    .drop-sub { margin: 8px 0 20px; font-size: 13px; color: var(--muted); }
+    .file-types { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+    .file-types span {
+      padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px;
+      background: rgba(255, 255, 255, .72);
+      font: 500 10.5px/1 var(--font-mono); letter-spacing: .06em; color: var(--ink-soft);
+    }
+    .upload-foot { display: flex; align-items: flex-start; gap: 11px; padding: 16px 12px 8px; }
+    .upload-foot svg { width: 19px; height: 19px; margin-top: 2px; color: var(--green); }
+    .upload-foot p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+    .upload-foot strong { color: var(--ink); font-weight: 800; }
+
+    /* ---------- Pied de page ---------- */
+    .site-footer {
+      width: min(1240px, calc(100% - 2 * var(--page-pad)));
+      margin: 0 auto; padding: 22px 0 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap;
+      color: var(--muted); font-size: 11.5px; line-height: 1.5;
+    }
+    .site-footer strong { color: var(--ink-soft); font-weight: 700; }
+
+    /* ---------- Espace de travail ---------- */
+    .lib-warning {
+      width: min(1240px, calc(100% - 2 * var(--page-pad)));
+      margin: 4px auto 0; padding: 11px 14px;
+      display: flex; align-items: flex-start; gap: 9px;
+      border: 1px solid rgba(180, 35, 24, .2); border-radius: 13px;
+      background: var(--red-soft); color: var(--red);
+      font-size: 12.5px; font-weight: 600; line-height: 1.5;
+    }
+    .lib-warning svg { width: 17px; height: 17px; margin-top: 1px; }
+    .workspace {
+      width: min(1240px, calc(100% - 2 * var(--page-pad)));
+      margin: 0 auto; padding: 8px 0 64px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid rgba(16, 28, 24, .1);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .file-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      margin-bottom: 16px; padding: 10px 11px 10px 13px;
+      background: rgba(255, 253, 248, .72);
+      border: 1px solid var(--line); border-radius: 17px;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .file-bar-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .file-icon {
+      width: 42px; height: 42px; border-radius: 12px; flex: none;
+      display: grid; place-items: center;
+      background: var(--ink); color: #fffdf8;
+      font: 500 10px/1 var(--font-mono); letter-spacing: .05em;
+    }
+    .file-info { min-width: 0; }
+    .file-name {
+      font-size: 14px; font-weight: 800; letter-spacing: -.015em; line-height: 1.3;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+    .file-status {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+      background: var(--green-soft); color: var(--green);
+    }
+    .file-status.loading { background: var(--paper-2); color: var(--ink-soft); }
+    .file-status.mapping { background: var(--amber-soft); color: var(--amber); }
+    .file-status.error { background: var(--red-soft); color: var(--red); }
+
+    .state-panel { padding: clamp(40px, 7vw, 70px) 24px; text-align: center; }
+    .state-panel .eyebrow { justify-content: center; margin-bottom: 12px; }
+    .state-panel .eyebrow::before { display: none; }
+    .state-panel h2 { margin: 0; font-size: clamp(1.65rem, 3.3vw, 2.35rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.12; text-wrap: balance; }
+    .state-text { max-width: 60ch; margin: 12px auto 0; color: var(--ink-soft); font-size: 15px; line-height: 1.68; }
+    .state-hint {
+      max-width: 60ch; margin: 14px auto 0; padding: 11px 14px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+      color: var(--muted); font-size: 12.5px; line-height: 1.6; text-align: left;
+    }
+    .state-icon { width: 66px; height: 66px; margin: 0 auto 20px; border-radius: 20px; display: grid; place-items: center; }
+    .state-icon svg { width: 30px; height: 30px; }
+    .state-icon.error { background: var(--red-soft); color: var(--red); }
+    .state-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+
+    .loader-orbit { position: relative; width: 58px; height: 58px; margin: 0 auto 22px; border-radius: 50%; border: 2px solid var(--line); }
+    .loader-orbit::before {
+      content: ""; position: absolute; inset: -3px; border-radius: 50%;
+      border: 3px solid transparent; border-top-color: var(--accent);
+      animation: orbit 1s linear infinite;
+    }
+    .loader-orbit span { position: absolute; inset: 18px; border-radius: 7px; background: var(--ink); }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    .progress-track { width: min(360px, 100%); height: 6px; margin: 24px auto 0; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+    .progress-bar { width: 6%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .22s ease; }
+    #loadingTitle:focus { outline: none; }
+
+    /* ---------- Mapping / colonne introuvable ---------- */
+    .mapping-card { padding: clamp(24px, 4vw, 44px); }
+    .mapping-head { max-width: 760px; }
+    .mapping-head h2 { margin: 0; font-size: clamp(1.75rem, 3.2vw, 2.5rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; }
+    .mapping-head > p:not(.eyebrow) { margin: 13px 0 0; max-width: 68ch; color: var(--ink-soft); font-size: 14.5px; line-height: 1.65; }
+    .mapping-form { margin-top: 25px; }
+    .field-label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-soft); }
+    .pattern-row { display: flex; gap: 9px; max-width: 720px; }
+    .pattern-row input {
+      flex: 1; min-width: 0; height: 50px; padding: 0 15px;
+      border: 1.5px solid var(--line-strong); border-radius: 13px; background: #fff;
+      font: 500 14.5px/1.2 var(--font-mono); color: var(--ink);
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .pattern-row input::placeholder { color: #7c8680; }
+    .pattern-row input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(255, 107, 61, .24); }
+    .pattern-row .btn { min-height: 50px; border-radius: 13px; padding-inline: 22px; }
+    .field-hint { margin: 10px 0 0; max-width: 72ch; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+    .field-hint code { padding: 2px 6px; border-radius: 5px; background: var(--paper-2); color: var(--ink); font: 500 11.5px var(--font-mono); white-space: nowrap; }
+    .inline-error {
+      display: flex; align-items: flex-start; gap: 8px;
+      max-width: 720px; margin-top: 13px; padding: 10px 13px;
+      border: 1px solid rgba(180, 35, 24, .18); border-radius: 12px;
+      background: var(--red-soft); color: var(--red);
+      font-size: 13px; font-weight: 700; line-height: 1.5;
+    }
+    .inline-error svg { width: 17px; height: 17px; margin-top: 1px; }
+    .mapping-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 23px; }
+
+    .mapping-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 14px 18px; margin-top: 22px; }
+    .select-field { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-soft); }
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: ""; position: absolute; right: 13px; top: 50%; width: 7px; height: 7px; pointer-events: none;
+      border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
+      transform: translateY(-70%) rotate(45deg);
+    }
+    .select-wrap select {
+      appearance: none; -webkit-appearance: none;
+      height: 44px; min-width: 210px; padding: 0 36px 0 13px;
+      border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff;
+      font: 700 13px var(--font-ui); color: var(--ink); cursor: pointer;
+    }
+    .select-wrap select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(255, 107, 61, .2); }
+    .mapping-subhead { margin: 22px 0 9px; font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-soft); }
+    .column-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 9px; max-height: 350px; overflow: auto; padding: 2px 4px 4px 2px; }
+    .col-card {
+      position: relative; display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 13px;
+      background: var(--surface-2); cursor: pointer;
+      transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+    }
+    .col-card:hover { border-color: var(--line-strong); background: #fff; }
+    .col-card input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .col-card:has(input:checked) { border-color: var(--ink); background: #fff; box-shadow: 0 0 0 1px var(--ink), 0 12px 22px -20px rgba(16, 28, 24, .5); }
+    .col-card:has(input:focus-visible) { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+    .col-letter {
+      width: 30px; height: 30px; border-radius: 9px; flex: none;
+      display: grid; place-items: center;
+      background: var(--ink); color: #fffdf8; font: 500 11.5px/1 var(--font-mono);
+    }
+    .col-card:has(input:checked) .col-letter { background: var(--accent); color: #18120e; }
+    .col-body { min-width: 0; flex: 1; }
+    .col-body strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+    .col-body small { display: block; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .mapping-checks { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-top: 15px; }
+    .checkline { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .checkline input { width: 17px; height: 17px; accent-color: var(--ink); cursor: pointer; }
+
+    /* ---------- Résumé ---------- */
+    .summary-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
+    .summary-card {
+      position: relative; min-width: 0; min-height: 110px; padding: 15px 17px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: rgba(255, 253, 248, .82); border: 1px solid var(--line); border-radius: 18px;
+    }
+    .summary-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; line-height: 1.3; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-soft); }
+    .dot-accent { background: var(--accent-strong); }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--red); }
+    .summary-value { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; font-size: clamp(1.65rem, 2.7vw, 2.05rem); font-weight: 800; letter-spacing: -.055em; line-height: 1; color: var(--ink); }
+    .summary-value small { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0; }
+    .summary-sub { margin-top: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+    .summary-card.dup-alert { background: #fffbf2; border-color: var(--amber-line); }
+    .summary-card.dup-alert .summary-value { color: var(--amber); }
+    .summary-card.err-alert { background: #fffaf8; border-color: rgba(180, 35, 24, .24); }
+    .summary-card.err-alert .summary-value { color: var(--red); }
+    .summary-card.file-card {
+      flex-direction: row; align-items: center; justify-content: flex-start; gap: 13px;
+      background: var(--ink); border-color: var(--ink); color: #fffdf8;
+      box-shadow: 0 22px 38px -28px rgba(16, 28, 24, .7);
+    }
+    .file-card .file-badge {
+      width: 48px; height: 48px; border-radius: 13px; flex: none;
+      display: grid; place-items: center;
+      background: rgba(255, 253, 248, .09); border: 1px solid rgba(255, 253, 248, .13);
+      color: var(--accent); font: 500 11px/1 var(--font-mono); letter-spacing: .04em;
+    }
+    .file-card-body { min-width: 0; flex: 1; }
+    .file-card .summary-label { color: rgba(255, 253, 248, .6); }
+    .summary-filename { margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; }
+    .file-card .summary-sub { margin-top: 2px; color: rgba(255, 253, 248, .62); font-size: 11px; }
+
+    /* ---------- Alertes ---------- */
+    .alert {
+      display: flex; align-items: flex-start; gap: 10px;
+      margin-bottom: 14px; padding: 12px 15px;
+      border: 1px solid transparent; border-radius: 14px;
+      font-size: 12.5px; line-height: 1.55;
+    }
+    .alert > svg { width: 18px; height: 18px; margin-top: 1px; }
+    .alert-body { min-width: 0; }
+    .alert strong { font-weight: 800; }
+    .alert-list { margin-top: 4px; font: 500 11.5px/1.6 var(--font-mono); word-break: break-word; }
+    .alert-warning { background: var(--amber-soft); border-color: var(--amber-line); color: #6a4006; }
+    .alert-danger { background: var(--red-soft); border-color: rgba(180, 35, 24, .18); color: var(--red); }
+
+    /* ---------- Disposition à deux colonnes ---------- */
+    .work-layout { display: grid; grid-template-columns: minmax(0, 1fr) 342px; gap: 16px; align-items: start; }
+
+    /* ---------- Aperçu & grille d'étiquettes ---------- */
+    .preview-panel { min-width: 0; overflow: hidden; }
+    .preview-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 21px 22px 0; }
+    .preview-head .eyebrow { margin-bottom: 7px; }
+    .preview-head h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
+    .count-badge {
+      display: inline-grid; place-items: center; min-width: 32px; padding: 4px 9px;
+      border-radius: 999px; background: var(--ink); color: #fffdf8;
+      font: 500 11.5px/1 var(--font-mono); letter-spacing: -.02em;
+    }
+    .preview-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 16px 22px 0; }
+    .search-field { position: relative; flex: 1 1 240px; min-width: 0; }
+    .search-field > svg { position: absolute; left: 13px; top: 50%; width: 17px; height: 17px; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+    .search-field input {
+      width: 100%; height: 42px; padding: 0 38px 0 39px;
+      border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2);
+      color: var(--ink); font: 600 13px/1.2 var(--font-ui);
+      transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+    }
+    .search-field input::placeholder { color: #78837d; font-weight: 500; }
+    .search-field input:focus { outline: none; border-color: var(--ink); background: #fff; box-shadow: 0 0 0 4px rgba(16, 28, 24, .07); }
+    .search-field input::-webkit-search-cancel-button { display: none; }
+    .search-clear {
+      position: absolute; right: 7px; top: 50%; width: 28px; height: 28px;
+      display: grid; place-items: center; transform: translateY(-50%);
+      border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer;
+    }
+    .search-clear:hover { background: var(--paper-2); color: var(--ink); }
+    .search-clear svg { width: 14px; height: 14px; }
+    .select-actions { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--paper); flex: none; }
+    .select-actions .btn-quiet { min-height: 34px; padding: 6px 10px; border-radius: 8px; font-size: 11.5px; }
+    .selection-row {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px;
+      margin-top: 13px; padding: 11px 22px 13px; border-bottom: 1px solid var(--line);
+    }
+    .selection-row p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .selection-row #selectionText strong { color: var(--ink); font-weight: 800; }
+    .filter-text { color: var(--accent-strong) !important; font-weight: 800; }
+
+    .label-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 11px;
+      padding: 16px 18px 20px;
+    }
+    .label-card {
+      position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+      padding: 8px 8px 9px;
+      border: 1.5px solid transparent; border-radius: 15px;
+      background: var(--paper);
+      cursor: pointer; user-select: none;
+      transition: transform .17s ease, border-color .17s ease, background-color .17s ease, box-shadow .17s ease;
+    }
+    .label-card:hover { background: #efeae0; }
+    .label-card.is-selected { background: #fff; border-color: var(--ink); box-shadow: 0 12px 26px -22px rgba(16, 28, 24, .55); }
+    .label-card.is-selected:hover { transform: translateY(-2px); }
+    .label-card:not(.is-selected) .label-stage { opacity: .45; filter: grayscale(.65); }
+    .label-card:not(.is-selected) .card-index { color: var(--muted); }
+    .card-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .label-card:has(.card-input:focus-visible) { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+    .card-top { display: flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 2px; }
+    .check-ui {
+      width: 20px; height: 20px; margin-left: 1px; flex: none;
+      display: grid; place-items: center;
+      border: 1.5px solid var(--line-strong); border-radius: 7px; background: #fff; color: transparent;
+      transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+    }
+    .check-ui svg { width: 12px; height: 12px; }
+    .label-card.is-selected .check-ui { background: var(--ink); border-color: var(--ink); color: #fffdf8; }
+    .card-index { color: var(--ink-soft); font: 500 11px/1 var(--font-mono); letter-spacing: .01em; }
+    .dup-badge {
+      margin-left: auto; padding: 3px 7px; border: 1px solid var(--amber-line); border-radius: 999px;
+      background: var(--amber-soft); color: var(--amber);
+      font-size: 8.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2;
+    }
+    .label-stage { display: block; width: 100%; }
+
+    /* L'étiquette elle-même : mêmes règles à l'écran et à l'impression.
+       Le SVG du code-barres est toujours mis à l'échelle uniformément
+       (viewBox + preserveAspectRatio), donc jamais déformé. */
+    .label-face {
+      container-type: inline-size;
+      display: flex; flex-direction: column;
+      width: 100%; aspect-ratio: 70 / 37;
+      overflow: hidden; border-radius: 5px;
+      background: #fff; color: #000;
+      box-shadow: 0 0 0 1px rgba(16, 28, 24, .09), 0 4px 10px rgba(16, 28, 24, .07);
+    }
+    .label-face[data-format="thermal"] { aspect-ratio: 50 / 30; }
+    .label-face .label-meta {
+      flex: 0 0 auto;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      overflow: hidden; overflow-wrap: anywhere;
+      padding: 3.3cqw 3.4cqw 0;
+      color: #000; font-family: var(--font-ui); font-size: 3.6cqw; font-weight: 800;
+      line-height: 1.24; letter-spacing: .005em;
+    }
+    /* 3,6 cqw × 70 mm = 2,52 mm ≈ 7,1 pt ; 5 cqw × 50 mm = 2,5 mm ≈ 7,1 pt (minimum 7 pt). */
+    .label-face[data-format="thermal"] .label-meta { padding-top: 3.5cqw; padding-inline: 3.2cqw; font-size: 5cqw; line-height: 1.2; }
+    .label-face .label-barcode {
+      flex: 1 1 auto; min-height: 0; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: .8cqw 1.7cqw 1.4cqw;
+      background: #fff;
+    }
+    .label-face .label-barcode svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; background: #fff; transform: none !important; }
+    .label-face .label-barcode svg.is-error { width: auto; height: auto; max-width: 90%; max-height: 40%; }
+
+    .no-results { padding: 48px 24px 56px; text-align: center; }
+    .no-results-icon { width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 17px; background: var(--paper); color: var(--ink-soft); }
+    .no-results-icon svg { width: 25px; height: 25px; }
+    .no-results h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.025em; }
+    .no-results p { max-width: 46ch; margin: 6px auto 16px; color: var(--muted); font-size: 13px; }
+
+    /* ---------- Panneau latéral ---------- */
+    .sidebar { position: sticky; top: 16px; min-width: 0; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+    .side-panel { padding: 21px 21px 19px; border-radius: 22px; }
+    .side-head .eyebrow { margin-bottom: 7px; }
+    .side-head h2 { margin: 0 0 4px; font-size: 23px; font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
+    .option-block { padding: 15px 0; border-top: 1px solid var(--line); }
+    .side-head + .option-block { margin-top: 14px; }
+    .option-heading { margin-bottom: 10px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 13px; cursor: pointer; }
+    .switch-row.is-disabled { cursor: not-allowed; opacity: .55; }
+    .switch-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .switch-copy strong { color: var(--ink); font-size: 13px; font-weight: 800; letter-spacing: -.015em; line-height: 1.35; }
+    .switch-copy small { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .switch-ui {
+      position: relative; width: 44px; height: 26px; flex: none; border-radius: 999px;
+      background: #d8d2c6; box-shadow: inset 0 1px 2px rgba(16, 28, 24, .12);
+      transition: background-color .2s ease;
+    }
+    .switch-ui::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 6px rgba(16, 28, 24, .28);
+      transition: transform .22s cubic-bezier(.2, .8, .2, 1), background-color .2s ease;
+    }
+    .switch-row input:checked + .switch-ui { background: var(--ink); }
+    .switch-row input:checked + .switch-ui::after { transform: translateX(18px); background: var(--accent); }
+    .switch-row input:focus-visible + .switch-ui { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
+
+    .format-list { display: flex; flex-direction: column; gap: 8px; }
+    .format-card {
+      position: relative; display: flex; align-items: center; gap: 11px;
+      padding: 10px 11px; border: 1.5px solid var(--line); border-radius: 14px;
+      background: var(--surface-2); cursor: pointer;
+      transition: border-color .17s ease, background-color .17s ease, box-shadow .17s ease;
+    }
+    .format-card:hover { border-color: var(--line-strong); background: #fff; }
+    .format-card.is-active { border-color: var(--ink); background: #fff; box-shadow: 0 0 0 1px var(--ink), 0 14px 26px -24px rgba(16, 28, 24, .55); }
+    .format-card:has(input:focus-visible) { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+    .format-icon { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--paper); color: var(--ink); }
+    .format-card.is-active .format-icon { background: var(--ink); color: #fffdf8; }
+    .format-icon svg { width: 26px; height: 26px; }
+    .format-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+    .format-title { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 800; letter-spacing: -.015em; line-height: 1.35; }
+    .format-rec { padding: 2px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.35; }
+    .format-desc { color: var(--ink-soft); font-size: 11px; line-height: 1.4; }
+    .format-size { margin-top: 1px; color: var(--muted); font: 500 10px/1.45 var(--font-mono); }
+    .radio-dot { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line-strong); border-radius: 50%; background: #fff; }
+    .format-card.is-active .radio-dot { border-color: var(--ink); }
+    .format-card.is-active .radio-dot::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-strong); }
+
+    .print-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 15px 2px 10px; }
+    .print-pages { color: var(--muted); font-size: 12px; }
+    .print-pages strong { margin-right: 2px; color: var(--ink); font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
+    .print-total { color: var(--muted); font-size: 11.5px; font-weight: 700; }
+    .btn-print {
+      justify-content: flex-start; gap: 9px; width: 100%; height: 52px; padding: 0 13px 0 16px;
+      border-radius: 14px; font-size: 14px;
+    }
+    .btn-print > span:not(.btn-count) { flex: 1; text-align: left; }
+    .btn-print .btn-count { background: rgba(24, 18, 14, .13); color: #18120e; }
+    .scale-note {
+      display: flex; align-items: flex-start; gap: 9px;
+      margin-top: 11px; padding: 10px 11px;
+      border: 1px solid var(--amber-line); border-radius: 12px;
+      background: #fff7e8; color: #6a4006;
+    }
+    .scale-note svg { width: 17px; height: 17px; margin-top: 1px; color: var(--amber); }
+    .scale-note strong { display: block; color: #593504; font-size: 11.5px; font-weight: 800; line-height: 1.4; }
+    .scale-note span { display: block; margin-top: 1px; font-size: 11px; line-height: 1.5; }
+    .side-divider { height: 1px; margin: 15px 0; background: var(--line); }
+    #exportBtn { min-height: 46px; border-radius: 14px; font-size: 12.5px; }
+
+    /* ---------- Voile de dépôt & toast ---------- */
+    .drop-overlay {
+      position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 22px;
+      background: rgba(11, 22, 18, .84);
+      backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+      pointer-events: none;
+    }
+    .drop-overlay-card {
+      width: min(480px, 100%); padding: 42px 26px; text-align: center; color: #fffdf8;
+      border: 2px dashed rgba(255, 253, 248, .48); border-radius: 28px;
+      background: rgba(255, 253, 248, .055);
+    }
+    .drop-overlay-icon { width: 68px; height: 68px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 20px; background: var(--accent); color: #18120e; }
+    .drop-overlay-icon svg { width: 32px; height: 32px; }
+    .drop-overlay-card h2 { margin: 0 0 5px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; letter-spacing: -.04em; }
+    .drop-overlay-card p { margin: 0; color: rgba(255, 253, 248, .72); font-size: 13px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 250;
+      max-width: calc(100% - 32px); padding: 11px 18px;
+      border-radius: 999px; background: var(--ink); color: #fffdf8;
+      box-shadow: 0 22px 42px -16px rgba(16, 28, 24, .6);
+      font-size: 12.5px; font-weight: 700; line-height: 1.35; text-align: center;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 14px);
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- Adaptation aux écrans ---------- */
+    @media (max-width: 1080px) {
+      /* Une seule colonne : les options d'impression passent avant l'aperçu pour rester
+         accessibles sans faire défiler les 200 étiquettes. */
+      .work-layout { display: flex; flex-direction: column; align-items: stretch; }
+      .sidebar { order: -1; position: static; width: 100%; max-width: 620px; max-height: none; margin: 0 auto; overflow: visible; }
+    }
+    @media (max-width: 1000px) {
+      .intro { grid-template-columns: minmax(0, 1fr); max-width: 840px; gap: 46px; padding-top: 18px; min-height: 0; }
+      .hero-copy { max-width: 680px; }
+      .hero-copy h1 { font-size: clamp(3.05rem, 9vw, 4.6rem); }
+      .hero-upload { width: 100%; max-width: 540px; margin: 0 auto; }
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .summary-card.file-card { grid-column: 1 / -1; min-height: 88px; }
+    }
+    @media (max-width: 720px) {
+      .local-pill { display: none; }
+      .topbar { padding-top: 14px; }
+      .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+      .brand-word { font-size: 21px; }
+      .workspace { padding-bottom: 46px; }
+      .file-bar { align-items: flex-start; }
+      .file-bar .btn { min-height: 34px; padding: 7px 11px; font-size: 11.5px; }
+      .preview-head { padding: 18px 16px 0; }
+      .preview-toolbar { padding: 14px 16px 0; }
+      .selection-row { padding: 10px 16px 12px; }
+      .label-grid { padding: 14px 13px 16px; gap: 9px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+      .state-panel { padding: 40px 18px; }
+      .mapping-card { padding: 24px 18px; }
+      .summary-grid { gap: 8px; }
+      .summary-card { padding: 13px 13px; min-height: 98px; border-radius: 15px; }
+      .summary-label { font-size: 9px; letter-spacing: .1em; gap: 5px; }
+      .summary-value { font-size: 1.65rem; }
+      .summary-sub { font-size: 10.5px; }
+      .side-panel { padding: 18px 16px 16px; }
+    }
+    @media (max-width: 560px) {
+      .hero-copy h1 { font-size: clamp(2.85rem, 13.5vw, 3.7rem); }
+      .lede { margin-top: 20px; }
+      .hero-points { gap: 11px; margin-top: 26px; }
+      .hero-point strong { font-size: 12px; }
+      .hero-point span { font-size: 10.5px; }
+      .upload-card { border-radius: 24px; padding: 9px; }
+      .upload-card-top { padding: 7px 6px 10px 9px; }
+      .dropzone { padding: 28px 16px 24px; border-radius: 17px; }
+      .pattern-row { flex-direction: column; }
+      .pattern-row .btn { width: 100%; }
+      .column-grid { grid-template-columns: 1fr; max-height: 310px; }
+      .mapping-actions .btn { flex: 1 1 auto; }
+      .preview-toolbar { align-items: stretch; }
+      .search-field { flex-basis: 100%; }
+      .select-actions { width: 100%; }
+      .select-actions .btn-quiet { flex: 1; }
+      .label-grid { grid-template-columns: 1fr; padding: 14px 12px 16px; gap: 10px; }
+      .label-card { padding: 10px; }
+      .summary-card { padding: 12px 10px; min-height: 94px; }
+      .summary-label { font-size: 8.5px; letter-spacing: .07em; }
+      .summary-value { font-size: 1.55rem; }
+      .summary-value small { display: none; }
+      .summary-sub { font-size: 10px; }
+      .file-card { padding: 13px 14px !important; }
+      .file-bar { flex-wrap: wrap; row-gap: 8px; }
+      .file-bar-main { flex: 1 1 100%; }
+      .file-bar .btn { margin-left: auto; }
+      .file-name { max-width: none; }
+      .site-footer { flex-direction: column; align-items: flex-start; gap: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+
+    /* ============================================================
+       IMPRESSION
+       - A4 : 3 × 8 étiquettes de 70 × 37 mm sur une page 210 × 297 mm
+       - Thermique : 1 étiquette de 50 × 30 mm par page 50 × 30 mm
+       Le @page est mis à jour en JavaScript selon le mode choisi.
+       Seules les étiquettes sélectionnées sont présentes dans #printRoot.
+       ============================================================ */
+    #printRoot { display: none; }
+    @media print {
+      html, body {
+        width: auto !important; height: auto !important;
+        margin: 0 !important; padding: 0 !important;
+        background: #fff !important; overflow: visible !important;
+      }
+      body > *:not(#printRoot) { display: none !important; }
+      #printRoot { display: block !important; }
+      .print-page {
+        display: grid; margin: 0 !important; padding: 0 !important;
+        overflow: hidden; background: #fff;
+        break-inside: avoid; page-break-inside: avoid;
+        break-after: page; page-break-after: always;
+      }
+      .print-page:last-child { break-after: auto; page-break-after: auto; }
+      .print-page.mode-a4 {
+        width: 210mm; height: 296mm;
+        grid-template-columns: repeat(3, 70mm);
+        grid-template-rows: repeat(8, 37mm);
+      }
+      .print-page.mode-thermal {
+        width: 50mm; height: 30mm;
+        grid-template-columns: 50mm;
+        grid-template-rows: 30mm;
+      }
+      .print-label {
+        width: 100%; height: 100%; margin: 0; padding: 0;
+        overflow: hidden; background: #fff;
+        break-inside: avoid; page-break-inside: avoid;
+      }
+      .print-label .label-face {
+        width: 100%; height: 100%; aspect-ratio: auto;
+        border-radius: 0; box-shadow: none;
+        background: #fff; color: #000;
+        container-type: inline-size;
+      }
+      .print-label .label-barcode { background: #fff; }
+      .print-label .label-barcode svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+      .print-label .label-meta { color: #000; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+  <style id="pageRule">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Étiquettes">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 27 27" fill="none">
+            <rect x="3" y="4" width="2.8" height="19" rx="1" fill="#fffdf8"/>
+            <rect x="7.8" y="4" width="1.7" height="19" rx=".8" fill="#fffdf8"/>
+            <rect x="11.4" y="4" width="3.7" height="19" rx="1" fill="#ff6b3d"/>
+            <rect x="17.2" y="4" width="1.7" height="19" rx=".8" fill="#fffdf8"/>
+            <rect x="20.8" y="4" width="3" height="19" rx="1" fill="#fffdf8"/>
+          </svg>
+        </span>
+        <span class="brand-word">étiquettes<i>.</i></span>
+      </div>
+      <div class="topbar-actions">
+        <span class="local-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+          100 % local · rien n'est envoyé
+        </span>
+        <button class="btn btn-outline btn-sm hidden" id="newFileTop" type="button">Nouveau fichier</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="libWarning" class="lib-warning hidden" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9.5v4.2"/><path d="M12 16.8h.01"/></svg>
+    <span id="libWarningText">Certaines bibliothèques n'ont pas pu être chargées.</span>
+  </div>
+
+  <main id="main">
+    <!-- ================= Accueil ================= -->
+    <section id="intro" class="intro" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">Générateur d'étiquettes · Code 128</p>
+        <h1 id="heroTitle">Du fichier aux<br>étiquettes,<br><em>sans détour.</em></h1>
+        <p class="lede">Déposez un rapport PDF ou un export Excel Odoo. Les numéros de série sont extraits, contrôlés et transformés en codes-barres prêts à imprimer.</p>
+        <div class="hero-points" aria-label="Points forts">
+          <div class="hero-point"><strong>PDF &amp; Excel</strong><span>Exports Odoo acceptés</span></div>
+          <div class="hero-point"><strong>Code 128</strong><span>Numéros alphanumériques</span></div>
+          <div class="hero-point"><strong>A4 ou thermique</strong><span>70 × 37 ou 50 × 30 mm</span></div>
+        </div>
+      </div>
+
+      <div class="hero-upload">
+        <div class="upload-card">
+          <div class="upload-card-top">
+            <span class="mini-label">IMPORT DU FICHIER</span>
+            <span class="local-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+              Traitement local
+            </span>
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 3.5h6.6l4.4 4.4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5Z"/>
+                <path d="M13.5 3.5V8H18"/>
+                <path d="M9 12.2v5M11.3 12.2v5M13.8 12.2v2.2M13.8 16v1.2M16 12.2v5"/>
+              </svg>
+            </div>
+            <h2>Glissez votre fichier ici</h2>
+            <p class="drop-sub">ou choisissez-le depuis votre ordinateur</p>
+            <button type="button" id="chooseBtn" class="btn btn-accent btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4.5 15.5v2.8A1.7 1.7 0 0 0 6.2 20h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.8"/></svg>
+              Choisir un fichier
+            </button>
+            <div class="file-types" aria-label="Formats acceptés : PDF et XLSX">
+              <span>.PDF</span><span>.XLSX</span><span>ODOO</span>
+            </div>
+          </div>
+
+          <div class="upload-foot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 19 6v5.7c0 4.3-2.8 7.6-7 9.1-4.2-1.5-7-4.8-7-9.1V6l7-2.8Z"/><path d="m8.7 12.1 2.2 2.2 4.4-4.5"/></svg>
+            <p><strong>Vos données restent ici.</strong> Aucun fichier n'est envoyé sur Internet : l'extraction et les codes-barres sont réalisés dans votre navigateur.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Espace de travail ================= -->
+    <section id="workspace" class="workspace hidden" aria-label="Espace de travail">
+      <div id="fileBar" class="file-bar"></div>
+
+      <div id="loadingPanel" class="panel state-panel hidden" aria-live="polite" aria-atomic="true">
+        <div class="loader-orbit" aria-hidden="true"><span></span></div>
+        <p class="eyebrow">Lecture en cours</p>
+        <h2 id="loadingTitle" tabindex="-1">Analyse du fichier…</h2>
+        <p id="loadingText" class="state-text">Préparation…</p>
+        <div class="progress-track" aria-hidden="true"><div id="loadingBar" class="progress-bar"></div></div>
+      </div>
+
+      <div id="errorPanel" class="panel state-panel error-panel hidden" role="alert">
+        <div class="state-icon error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.6l4.4 4.4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M13.5 3.5V8H18"/><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"/></svg>
+        </div>
+        <p class="eyebrow">Import impossible</p>
+        <h2 id="errorTitle" tabindex="-1">Impossible de lire ce fichier</h2>
+        <p id="errorText" class="state-text"></p>
+        <p id="errorHint" class="state-hint hidden"></p>
+        <div class="state-actions">
+          <button type="button" id="errorChooseBtn" class="btn btn-accent">Choisir un autre fichier</button>
+          <button type="button" id="errorHomeBtn" class="btn btn-outline">Revenir à l'accueil</button>
+        </div>
+      </div>
+
+      <div id="mappingPanel" class="mapping-panel hidden"></div>
+
+      <div id="results" class="results hidden">
+        <div id="summaryGrid" class="summary-grid"></div>
+        <div id="dupAlert" class="alert alert-warning hidden" role="status"></div>
+        <div id="extractErrorAlert" class="alert alert-danger hidden" role="alert"></div>
+
+        <div class="work-layout">
+          <section class="panel preview-panel" aria-labelledby="previewTitle">
+            <div class="preview-head">
+              <div>
+                <p class="eyebrow">Aperçu</p>
+                <h2 id="previewTitle">Étiquettes <span id="viewCount" class="count-badge">0</span></h2>
+              </div>
+            </div>
+
+            <div class="preview-toolbar">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+                <input id="searchInput" type="search" placeholder="Rechercher un numéro, un article, un colis…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans les étiquettes">
+                <button type="button" id="searchClear" class="search-clear hidden" aria-label="Effacer la recherche">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+              </div>
+              <div class="select-actions" aria-label="Sélection">
+                <button type="button" id="selectAllBtn" class="btn btn-quiet">Tout sélectionner</button>
+                <button type="button" id="deselectAllBtn" class="btn btn-quiet">Tout désélectionner</button>
+              </div>
+            </div>
+
+            <div class="selection-row">
+              <p id="selectionText">0 étiquette sélectionnée sur 0</p>
+              <p id="filterText" class="filter-text hidden"></p>
+            </div>
+
+            <div id="labelGrid" class="label-grid" aria-live="off"></div>
+
+            <div id="noResults" class="no-results hidden">
+              <div class="no-results-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4.3 4.3"/><path d="M8.5 11h5"/></svg>
+              </div>
+              <h3>Aucun résultat</h3>
+              <p id="noResultsText">Aucune étiquette ne correspond à votre recherche.</p>
+              <button type="button" id="resetSearchBtn" class="btn btn-outline btn-sm">Effacer la recherche</button>
+            </div>
+          </section>
+
+          <aside class="sidebar" aria-label="Options et impression">
+            <section class="panel side-panel">
+              <div class="side-head">
+                <p class="eyebrow">Configuration</p>
+                <h2>Impression</h2>
+              </div>
+
+              <div class="option-block">
+                <div class="option-heading">Contenu de l'étiquette</div>
+                <label class="switch-row" id="metaOptionRow" for="metaToggle">
+                  <span class="switch-copy">
+                    <strong id="metaOptionLabel">Afficher l'article</strong>
+                    <small id="metaOptionHint">Colonne « Article » du PDF</small>
+                  </span>
+                  <input type="checkbox" id="metaToggle" class="sr-only" checked>
+                  <span class="switch-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <div class="option-block">
+                <div class="option-heading" id="formatLabel">Format d'impression</div>
+                <div class="format-list" role="radiogroup" aria-labelledby="formatLabel">
+                  <label class="format-card is-active" data-format-card="a4">
+                    <input type="radio" name="printFormat" value="a4" class="sr-only" checked>
+                    <span class="format-icon" aria-hidden="true">
+                      <svg viewBox="0 0 26 26" fill="none"><rect x="4.5" y="2.5" width="17" height="21" rx="2.2" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><rect x="7.5" y="5.6" width="3" height="2.7" rx=".6"/><rect x="11.5" y="5.6" width="3" height="2.7" rx=".6"/><rect x="15.5" y="5.6" width="3" height="2.7" rx=".6"/><rect x="7.5" y="9.7" width="3" height="2.7" rx=".6"/><rect x="11.5" y="9.7" width="3" height="2.7" rx=".6"/><rect x="15.5" y="9.7" width="3" height="2.7" rx=".6"/><rect x="7.5" y="13.8" width="3" height="2.7" rx=".6"/><rect x="11.5" y="13.8" width="3" height="2.7" rx=".6"/><rect x="15.5" y="13.8" width="3" height="2.7" rx=".6"/><rect x="7.5" y="17.9" width="3" height="2.7" rx=".6"/><rect x="11.5" y="17.9" width="3" height="2.7" rx=".6"/><rect x="15.5" y="17.9" width="3" height="2.7" rx=".6"/></g></svg>
+                    </span>
+                    <span class="format-copy">
+                      <span class="format-title">A4 <span class="format-rec">Standard</span></span>
+                      <span class="format-desc">Planche 3 × 8 · 24 étiquettes par page</span>
+                      <span class="format-size">Étiquette 70 × 37 mm</span>
+                    </span>
+                    <span class="radio-dot" aria-hidden="true"></span>
+                  </label>
+
+                  <label class="format-card" data-format-card="thermal">
+                    <input type="radio" name="printFormat" value="thermal" class="sr-only">
+                    <span class="format-icon" aria-hidden="true">
+                      <svg viewBox="0 0 26 26" fill="none"><rect x="3.5" y="7" width="19" height="12.5" rx="2.2" stroke="currentColor" stroke-width="1.5"/><path d="M7.8 10.6v5.3M10.2 10.6v5.3M12.8 10.6v2.4M12.8 14.5v1.4M15.3 10.6v5.3M17.8 10.6v5.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    </span>
+                    <span class="format-copy">
+                      <span class="format-title">Thermique</span>
+                      <span class="format-desc">Une étiquette par page</span>
+                      <span class="format-size">Étiquette 50 × 30 mm</span>
+                    </span>
+                    <span class="radio-dot" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="print-meta" aria-live="polite">
+                <span class="print-pages"><strong id="pageCount">0</strong> <span id="pageCountLabel">page A4</span></span>
+                <span class="print-total" id="printTotal">0 étiquette</span>
+              </div>
+
+              <button type="button" id="printBtn" class="btn btn-accent btn-print" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8.5V4.2h10v4.3"/><rect x="3.5" y="8.5" width="17" height="8.8" rx="2"/><path d="M7 14.2h10v5.6H7z"/></svg>
+                <span>Imprimer les étiquettes</span>
+                <span class="btn-count" id="printCount">0</span>
+              </button>
+
+              <div class="scale-note" role="note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9.5v4.2"/><path d="M12 16.8h.01"/></svg>
+                <div>
+                  <strong>Imprimez à l'échelle 100 %</strong>
+                  <span id="scaleNoteText">Format A4 · marges « Aucune » · sans ajustement.</span>
+                </div>
+              </div>
+
+              <div class="side-divider"></div>
+
+              <button type="button" id="exportBtn" class="btn btn-outline btn-block" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.8 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+                Exporter en PDF
+              </button>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span><strong>Étiquettes.</strong> Générateur local de codes-barres Code 128 pour exports Odoo.</span>
+    <span>Aucun fichier n'est téléversé · PDF.js 3.11.174 · SheetJS 0.20.3 · JsBarcode 3.11.6</span>
+  </footer>
+
+  <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4.5 15.5v3A1.8 1.8 0 0 0 6.3 20.3h11.4a1.8 1.8 0 0 0 1.8-1.8v-3"/></svg>
+      </div>
+      <h2>Déposez pour analyser</h2>
+      <p>PDF ou classeur Excel .xlsx · un seul fichier à la fois</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="printRoot" aria-hidden="true"></div>
+  <input id="fileInput" type="file" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     Constantes & configuration
+     ============================================================ */
+  const PDF_WORKER_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const DEFAULT_PDF_PATTERN = '\\bCSE\\d{13}\\b';
+
+  // Code 128 : module de 2 px, marges blanches de 10 modules minimum sur les 4 côtés.
+  const BARCODE_MODULE = 2;
+  const BARCODE_QUIET = 10 * BARCODE_MODULE;
+  const BARCODE_OPTIONS = {
+    format: 'CODE128',
+    width: BARCODE_MODULE,
+    height: 56,
+    displayValue: true,
+    font: 'Arial, Helvetica, sans-serif',
+    fontOptions: 'bold',
+    fontSize: 16,
+    textAlign: 'center',
+    textPosition: 'bottom',
+    textMargin: 2,
+    marginTop: BARCODE_QUIET,
+    // 12 modules en bas : même avec des jambages (g, y, p), il reste ≥ 10 modules blancs sous le texte.
+    marginBottom: BARCODE_QUIET + 2 * BARCODE_MODULE,
+    marginLeft: BARCODE_QUIET,
+    marginRight: BARCODE_QUIET,
+    background: '#ffffff',
+    lineColor: '#000000'
+  };
+
+  const FORMATS = {
+    a4: {
+      key: 'a4', label: 'A4', perPage: 24, cols: 3, rows: 8,
+      pageWidth: 210, pageHeight: 297, sheetHeight: 296,
+      labelWidth: 70, labelHeight: 37,
+      pageRule: '@page { size: 210mm 297mm; margin: 0; }'
+    },
+    thermal: {
+      key: 'thermal', label: 'thermique', perPage: 1, cols: 1, rows: 1,
+      pageWidth: 50, pageHeight: 30, sheetHeight: 30,
+      labelWidth: 50, labelHeight: 30,
+      pageRule: '@page { size: 50mm 30mm; margin: 0; }'
+    }
+  };
+
+  // Noms de colonnes reconnus (clés normalisées : minuscules, sans accents ni ponctuation).
+  const EXCEL_SERIAL_KEYS = new Set([
+    'lotnumerodeserie', 'lotnumeroserie', 'numerodeserie', 'numeroserie',
+    'nserie', 'noserie', 'ndeserie', 'lotdeserie'
+  ]);
+  const EXCEL_COLIS_KEY = 'colisdedestination';
+
+  const PDF_HEADER_KEYS = {
+    reference: ['reference', 'ref', 'nreference', 'nref'],
+    article: ['article', 'designation', 'description', 'libelle', 'produit'],
+    date: ['date'],
+    serial: ['lotserie', 'lotnumerodeserie', 'numerodeserie', 'numeroserie', 'nserie', 'noserie', 'ndeserie', 'lotdeserie'],
+    de: ['de', 'depuis', 'source', 'origine'],
+    vers: ['vers', 'destination'],
+    quantite: ['quantite', 'qte', 'qty']
+  };
+  const PDF_ALL_HEADER_KEYS = new Set(Object.values(PDF_HEADER_KEYS).flat());
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICON_CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.4 2.8 2.8 6.2-6.4"/></svg>';
+  const ICON_WARNING = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9.5v4.2"/><path d="M12 16.8h.01"/></svg>';
+  const ICON_ERROR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v4.6"/><path d="M12 16.1h.01"/></svg>';
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    intro: $('intro'), workspace: $('workspace'), fileBar: $('fileBar'),
+    loadingPanel: $('loadingPanel'), loadingTitle: $('loadingTitle'), loadingText: $('loadingText'), loadingBar: $('loadingBar'),
+    errorPanel: $('errorPanel'), errorTitle: $('errorTitle'), errorText: $('errorText'), errorHint: $('errorHint'),
+    mappingPanel: $('mappingPanel'), results: $('results'), summaryGrid: $('summaryGrid'),
+    dupAlert: $('dupAlert'), extractErrorAlert: $('extractErrorAlert'),
+    viewCount: $('viewCount'), searchInput: $('searchInput'), searchClear: $('searchClear'),
+    selectAllBtn: $('selectAllBtn'), deselectAllBtn: $('deselectAllBtn'),
+    selectionText: $('selectionText'), filterText: $('filterText'),
+    labelGrid: $('labelGrid'), noResults: $('noResults'), noResultsText: $('noResultsText'), resetSearchBtn: $('resetSearchBtn'),
+    metaOptionRow: $('metaOptionRow'), metaOptionLabel: $('metaOptionLabel'), metaOptionHint: $('metaOptionHint'), metaToggle: $('metaToggle'),
+    pageCount: $('pageCount'), pageCountLabel: $('pageCountLabel'), printTotal: $('printTotal'),
+    printBtn: $('printBtn'), printCount: $('printCount'), scaleNoteText: $('scaleNoteText'),
+    exportBtn: $('exportBtn'), newFileTop: $('newFileTop'),
+    dropzone: $('dropzone'), chooseBtn: $('chooseBtn'), dropOverlay: $('dropOverlay'), toast: $('toast'),
+    printRoot: $('printRoot'), fileInput: $('fileInput'), pageRule: $('pageRule'),
+    libWarning: $('libWarning'), libWarningText: $('libWarningText'),
+    errorChooseBtn: $('errorChooseBtn'), errorHomeBtn: $('errorHomeBtn')
+  };
+
+  const state = {
+    phase: 'idle',
+    token: 0,
+    file: null,
+    fileName: '',
+    fileSize: 0,
+    ext: '',
+    kind: '',
+    method: '',
+    fileMeta: '',
+    pageCount: 0,
+    items: [],
+    dupGroups: [],
+    dupExtra: 0,
+    errors: [],
+    metaAvailable: false,
+    showMeta: false,
+    format: 'a4',
+    query: '',
+    mapping: null
+  };
+
+  /* ============================================================
+     Utilitaires
+     ============================================================ */
+  function esc(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fold(value) {
+    return String(value ?? '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\u00a0/g, ' ').toLowerCase();
+  }
+  function normKey(value) {
+    return fold(value).replace(/[^a-z0-9]+/g, '');
+  }
+  function cleanSerial(value) {
+    return String(value ?? '').replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+  }
+  function cleanMeta(value) {
+    return String(value ?? '').replace(/[\s\u200B-\u200D\uFEFF]+/g, ' ').trim();
+  }
+  function formatInt(n) {
+    return new Intl.NumberFormat('fr-FR').format(Number(n) || 0);
+  }
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} o`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0).replace('.', ',')} Ko`;
+    return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
+  }
+  function plural(n, singular, pluralForm) {
+    return n > 1 ? pluralForm : singular;
+  }
+  function truncate(text, max) {
+    const s = String(text ?? '');
+    return s.length > max ? `${s.slice(0, Math.max(0, max - 1))}…` : s;
+  }
+  function fileExt(name) {
+    const m = /\.([^.]+)$/.exec(String(name || '').trim().toLowerCase());
+    return m ? m[1] : '';
+  }
+  function kindFromExt(ext) {
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'xlsx') return 'xlsx';
+    return null;
+  }
+  function colLetter(index) {
+    let n = index + 1, out = '';
+    while (n > 0) {
+      const r = (n - 1) % 26;
+      out = String.fromCharCode(65 + r) + out;
+      n = Math.floor((n - 1) / 26);
+    }
+    return out;
+  }
+  function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  function hasFiles(e) {
+    const dt = e.dataTransfer;
+    if (!dt) return false;
+    const types = dt.types;
+    if (!types) return false;
+    for (let i = 0; i < types.length; i++) if (types[i] === 'Files') return true;
+    return false;
+  }
+
+  /* ============================================================
+     Toast, phases, barre de fichier
+     ============================================================ */
+  let toastTimer = null;
+  function showToast(message, duration = 3200) {
+    els.toast.textContent = message;
+    els.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), duration);
+  }
+
+  function setPhase(phase) {
+    state.phase = phase;
+    const idle = phase === 'idle';
+    els.intro.classList.toggle('hidden', !idle);
+    els.workspace.classList.toggle('hidden', idle);
+    els.loadingPanel.classList.toggle('hidden', phase !== 'loading');
+    els.errorPanel.classList.toggle('hidden', phase !== 'error');
+    els.mappingPanel.classList.toggle('hidden', phase !== 'mapping');
+    els.results.classList.toggle('hidden', phase !== 'ready');
+    els.newFileTop.classList.toggle('hidden', idle);
+  }
+
+  function renderFileBar(status) {
+    const kindLabel = state.kind === 'pdf' ? 'PDF' : state.kind === 'xlsx' ? 'XLSX' : (state.ext ? state.ext.toUpperCase().slice(0, 5) : 'FICHIER');
+    const statusLabels = { loading: 'Lecture…', mapping: 'À préciser', error: 'Erreur', ready: 'Prêt' };
+    const metaParts = [];
+    if (state.fileSize) metaParts.push(formatBytes(state.fileSize));
+    if (state.fileMeta) metaParts.push(state.fileMeta);
+    if (status === 'error' && !metaParts.length && state.kind) metaParts.push(kindLabel);
+    els.fileBar.innerHTML = `
+      <div class="file-bar-main">
+        <span class="file-icon" aria-hidden="true">${esc(kindLabel)}</span>
+        <div class="file-info">
+          <div class="file-name" title="${esc(state.fileName)}">${esc(state.fileName)}</div>
+          <div class="file-meta">
+            ${metaParts.length ? `<span>${esc(metaParts.join(' · '))}</span>` : ''}
+            <span class="file-status ${esc(status)}">${esc(statusLabels[status] || status)}</span>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="changeFileBtn">Changer de fichier</button>`;
+    const btn = $('changeFileBtn');
+    if (btn) btn.addEventListener('click', openFilePicker);
+  }
+
+  function openFilePicker() {
+    els.fileInput.value = '';
+    els.fileInput.click();
+  }
+
+  function showToastInfo(message) { showToast(message, 3600); }
+
+  /* ============================================================
+     Chargement d'un fichier
+     ============================================================ */
+  function resetDataForNewFile() {
+    state.items = [];
+    state.dupGroups = [];
+    state.dupExtra = 0;
+    state.errors = [];
+    state.mapping = null;
+    state.method = '';
+    state.fileMeta = '';
+    state.metaAvailable = false;
+    state.showMeta = false;
+    state.query = '';
+    state.format = 'a4';
+    state.pageCount = 0;
+    els.searchInput.value = '';
+    els.filterText.classList.add('hidden');
+    els.labelGrid.innerHTML = '';
+    els.dupAlert.classList.add('hidden');
+    els.extractErrorAlert.classList.add('hidden');
+    els.printRoot.innerHTML = '';
+    els.noResults.classList.add('hidden');
+    els.viewCount.textContent = '0';
+    clearTimeout(printUpdateTimer);
+    updatePageRule();
+    syncFormatUI();
+    updateSelectionUI();
+  }
+
+  async function loadFile(file) {
+    if (!file) return;
+    const token = ++state.token;
+    resetDataForNewFile();
+    state.file = file;
+    state.fileName = file.name || 'Fichier sans nom';
+    state.fileSize = Number(file.size) || 0;
+    state.ext = fileExt(state.fileName);
+    state.kind = kindFromExt(state.ext);
+    state.fileMeta = '';
+
+    renderFileBar('loading');
+    setPhase('loading');
+    updateLoading('Lecture du fichier…', 'Préparation…', 5);
+    window.scrollTo(0, 0);
+
+    if (state.fileSize === 0) {
+      showError({
+        code: 'empty',
+        title: 'Ce fichier est vide.',
+        text: `« ${state.fileName} » ne contient aucune donnée (0 octet). Vérifiez l’export puis réessayez.`,
+        hint: 'Exportez à nouveau le fichier depuis Odoo, puis déposez-le ici.'
+      });
+      return;
+    }
+
+    if (!state.kind) {
+      const unsupportedXls = state.ext === 'xls' || state.ext === 'xlsm' || state.ext === 'xlsb' || state.ext === 'ods';
+      showError({
+        code: 'type',
+        title: 'Format non pris en charge.',
+        text: unsupportedXls
+          ? `« ${state.fileName} » utilise un format tableur non pris en charge. Enregistrez-le au format Excel .xlsx, puis réessayez.`
+          : `« ${state.fileName} » n’est ni un PDF ni un classeur Excel .xlsx. Formats acceptés : .pdf et .xlsx.`,
+        hint: 'Cette application lit les rapports PDF et les exports Excel .xlsx d’Odoo.'
+      });
+      return;
+    }
+
+    if (!librariesFor(state.kind).ok) {
+      showError(libraryError(librariesFor(state.kind).missing));
+      return;
+    }
+
+    try {
+      const buffer = await file.arrayBuffer();
+      if (token !== state.token) return;
+      if (state.kind === 'pdf') await handlePdf(buffer, token);
+      else await handleXlsx(buffer, token);
+    } catch (err) {
+      if (token !== state.token) return;
+      const name = err && err.name ? String(err.name) : '';
+      // Un fichier illisible est une erreur d'utilisateur attendue : pas de console.error bruyante.
+      if (name === 'InvalidXlsxException' || name === 'InvalidPDFException' || name === 'PasswordException') console.warn('Fichier illisible :', name);
+      else console.error(err);
+      showError(errorFromException(err));
+    }
+  }
+
+  function librariesFor(kind) {
+    const missing = [];
+    if (!window.JsBarcode) missing.push('JsBarcode');
+    if (kind === 'pdf' && !window.pdfjsLib) missing.push('pdf.js');
+    if (kind === 'xlsx' && !window.XLSX) missing.push('SheetJS');
+    return { ok: missing.length === 0, missing };
+  }
+  function libraryError(missing) {
+    return {
+      code: 'lib',
+      title: 'Bibliothèque indisponible.',
+      text: `Impossible de charger ${missing.join(' et ')} depuis le CDN. Vérifiez votre connexion Internet, puis rechargez la page.`,
+      hint: 'Les bibliothèques sont chargées depuis des CDN à versions fixes ; aucune donnée de votre fichier ne leur est transmise.'
+    };
+  }
+  function errorFromException(err) {
+    const name = err && err.name ? String(err.name) : '';
+    if (name === 'PasswordException') {
+      return {
+        code: 'password',
+        title: 'Ce PDF est protégé par mot de passe.',
+        text: 'Le contenu est chiffré et ne peut pas être lu automatiquement. Retirez la protection du PDF, puis importez-le à nouveau.',
+        hint: ''
+      };
+    }
+    if (name === 'InvalidXlsxException') {
+      return {
+        code: 'corruptXlsx',
+        title: 'Ce classeur Excel est illisible.',
+        text: `Impossible d’ouvrir « ${state.fileName} ». Le fichier n’est pas un classeur .xlsx valide : il est peut-être corrompu, incomplet ou protégé par mot de passe.`,
+        hint: 'Réexportez le fichier au format Excel .xlsx depuis Odoo, puis réessayez.'
+      };
+    }
+    if (name === 'InvalidPDFException') {
+      return {
+        code: 'corrupt',
+        title: 'Ce PDF est illisible.',
+        text: `Impossible d’ouvrir « ${state.fileName} ». Le fichier est peut-être corrompu, incomplet ou ne respecte pas le format PDF.`,
+        hint: 'Réexportez le rapport depuis Odoo, puis réessayez.'
+      };
+    }
+    return {
+      code: 'unexpected',
+      title: 'Impossible de lire ce fichier.',
+      text: `Une erreur est survenue pendant l’analyse de « ${state.fileName} ». Le fichier est peut-être corrompu ou dans un format inattendu.`,
+      hint: 'Vérifiez qu’il s’agit bien d’un PDF ou d’un export Excel .xlsx valide, puis réessayez.'
+    };
+  }
+
+  function updateLoading(title, text, percent) {
+    els.loadingTitle.textContent = title;
+    els.loadingText.textContent = text;
+    els.loadingBar.style.width = `${Math.max(5, Math.min(100, Number(percent) || 5))}%`;
+  }
+
+  function showError(err) {
+    state.phase = 'error';
+    state.items = [];
+    state.errors = [];
+    state.mapping = null;
+    els.errorTitle.textContent = err.title;
+    els.errorText.textContent = err.text;
+    if (err.hint) {
+      els.errorHint.textContent = err.hint;
+      els.errorHint.classList.remove('hidden');
+    } else {
+      els.errorHint.classList.add('hidden');
+    }
+    renderFileBar('error');
+    setPhase('error');
+    try { els.errorTitle.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+  }
+
+  function resetToIdle() {
+    state.token++;
+    clearTimeout(printUpdateTimer);
+    resetDataForNewFile();
+    state.file = null;
+    state.fileName = '';
+    state.fileSize = 0;
+    state.ext = '';
+    state.kind = '';
+    state.fileMeta = '';
+    state.method = '';
+    state.pageCount = 0;
+    els.fileBar.innerHTML = '';
+    els.mappingPanel.innerHTML = '';
+    els.fileInput.value = '';
+    setPhase('idle');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ============================================================
+     Code-barres
+     ============================================================ */
+  function renderBarcode(svg, value) {
+    try {
+      window.JsBarcode(svg, value, BARCODE_OPTIONS);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', `Code-barres ${value}`);
+      svg.setAttribute('focusable', 'false');
+      svg.style.transform = 'none';
+      svg.dataset.barcodeValue = value;
+      return true;
+    } catch (err) {
+      // Ne jamais casser l'aperçu entier pour un seul numéro non encodable.
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', '0 0 240 36');
+      svg.setAttribute('class', 'is-error');
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', '120'); text.setAttribute('y', '22');
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('font-family', 'Arial, sans-serif'); text.setAttribute('font-size', '12');
+      text.setAttribute('fill', '#b42318');
+      text.textContent = 'Code-barres indisponible';
+      svg.appendChild(text);
+      console.warn('Code-barres impossible pour', value, err);
+      return false;
+    }
+  }
+
+  /* ============================================================
+     Excel (.xlsx) — SheetJS, lecture en texte
+     ============================================================ */
+  function cellToText(cell) {
+    if (!cell) return '';
+    const t = cell.t;
+    if (t === 's') return cell.v == null ? '' : String(cell.v);
+    if (t === 'n') {
+      const w = cell.w == null ? '' : String(cell.w);
+      // On privilégie le texte formaté (zéros initiaux, formats personnalisés).
+      // Si le format Général affiche une notation scientifique, on restitue l'entier complet.
+      if (w && !/[eE][+-]?\d+/.test(w)) return w;
+      if (Number.isFinite(cell.v) && Number.isInteger(cell.v) && Math.abs(cell.v) < 1e21) return String(cell.v);
+      return w || String(cell.v ?? '');
+    }
+    if (t === 'b') return cell.v ? 'TRUE' : 'FALSE';
+    if (t === 'e') return cell.w || '#ERREUR!';
+    if (t === 'd') return cell.w || (cell.v instanceof Date ? cell.v.toISOString().slice(0, 10) : String(cell.v ?? ''));
+    return cell.w != null ? String(cell.w) : (cell.v != null ? String(cell.v) : '');
+  }
+
+  function sheetToRows(ws) {
+    if (!ws || !ws['!ref']) return { rows: [], colOffset: 0 };
+    const range = window.XLSX.utils.decode_range(ws['!ref']);
+    const colOffset = range.s.c;
+    const rows = [];
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const row = [];
+      let hasValue = false;
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const cell = ws[window.XLSX.utils.encode_cell({ r, c })];
+        const txt = cellToText(cell);
+        row.push(txt);
+        if (txt.trim() !== '') hasValue = true;
+      }
+      if (hasValue) rows.push(row);
+    }
+    return { rows, colOffset };
+  }
+
+  function findExcelHeader(rows) {
+    for (let r = 0; r < rows.length; r++) {
+      let serialCol = -1, colisCol = -1;
+      const row = rows[r] || [];
+      for (let c = 0; c < row.length; c++) {
+        const key = normKey(row[c]);
+        if (serialCol < 0 && EXCEL_SERIAL_KEYS.has(key)) serialCol = c;
+        if (colisCol < 0 && key === EXCEL_COLIS_KEY) colisCol = c;
+      }
+      if (serialCol >= 0) return { rowIndex: r, serialCol, colisCol };
+    }
+    return null;
+  }
+
+  function headerLabelAt(rows, rowIndex, col, colOffset) {
+    const raw = cleanMeta(rows[rowIndex] && rows[rowIndex][col]);
+    return raw || `Colonne ${colLetter(colOffset + col)}`;
+  }
+
+  function findColisColumn(rows) {
+    if (!rows.length) return -1;
+    const row = rows[0] || [];
+    for (let c = 0; c < row.length; c++) if (normKey(row[c]) === EXCEL_COLIS_KEY) return c;
+    return -1;
+  }
+
+  function extractExcelPairs(rows, startRow, serialCol, colisCol) {
+    const pairs = [];
+    for (let r = startRow; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const value = cleanSerial(row[serialCol]);
+      if (!value) continue;
+      const meta = colisCol >= 0 && colisCol !== serialCol ? cleanMeta(row[colisCol]) : '';
+      pairs.push({ value, meta });
+    }
+    return pairs;
+  }
+
+  async function handleXlsx(buffer, token) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
+      throw Object.assign(new Error('XLSX invalide'), { name: 'InvalidXlsxException' });
+    }
+    let wb;
+    try {
+      wb = window.XLSX.read(bytes, { type: 'array', cellDates: false, cellNF: true, cellText: true });
+    } catch (err) {
+      console.warn(err);
+      showError({
+        code: 'corrupt',
+        title: 'Ce classeur Excel est illisible.',
+        text: `Impossible d’ouvrir « ${state.fileName} ». Le fichier est peut-être corrompu, incomplet ou protégé.`,
+        hint: 'Réexportez le fichier au format .xlsx depuis Odoo, puis réessayez.'
+      });
+      return;
+    }
+    if (token !== state.token) return;
+
+    const sheets = [];
+    for (const name of (wb.SheetNames || [])) {
+      const ws = wb.Sheets[name];
+      if (!ws || !ws['!ref']) continue;
+      const parsed = sheetToRows(ws);
+      if (parsed.rows.length) sheets.push({ name, rows: parsed.rows, colOffset: parsed.colOffset });
+    }
+    if (!sheets.length) {
+      showError({
+        code: 'emptyWorkbook',
+        title: 'Ce classeur ne contient aucune donnée.',
+        text: `Toutes les feuilles de « ${state.fileName} » sont vides. Vérifiez l’export puis réessayez.`,
+        hint: 'Un export Odoo valide contient au moins une ligne d’en-tête et des numéros de série.'
+      });
+      return;
+    }
+
+    let fallback = null;
+    for (const sheet of sheets) {
+      const found = findExcelHeader(sheet.rows);
+      if (!found) continue;
+      const pairs = extractExcelPairs(sheet.rows, found.rowIndex + 1, found.serialCol, found.colisCol);
+      if (pairs.length) {
+        const label = headerLabelAt(sheet.rows, found.rowIndex, found.serialCol, sheet.colOffset);
+        state.fileMeta = `XLSX · ${sheet.name}`;
+        commitExtraction(pairs, {
+          kind: 'xlsx',
+          method: `Colonne « ${label} »`,
+          metaHeader: 'Colis de destination',
+          errors: []
+        });
+        return;
+      }
+      if (!fallback) fallback = { sheet, found };
+    }
+
+    if (fallback) {
+      const label = headerLabelAt(fallback.sheet.rows, fallback.found.rowIndex, fallback.found.serialCol, fallback.sheet.colOffset);
+      state.fileMeta = `XLSX · ${fallback.sheet.name}`;
+      showMapping({
+        type: 'excel-column',
+        sheets,
+        activeSheet: fallback.sheet.name,
+        selectedCol: null,
+        skipHeader: true,
+        message: `La colonne « ${label} » a été repérée dans la feuille « ${fallback.sheet.name} », mais elle ne contient aucun numéro exploitable. Choisissez une autre colonne ou vérifiez le fichier.`
+      });
+      return;
+    }
+
+    state.fileMeta = sheets.length > 1 ? `XLSX · ${sheets.length} feuilles` : `XLSX · ${sheets[0].name}`;
+    showMapping({
+      type: 'excel-column',
+      sheets,
+      activeSheet: sheets[0].name,
+      selectedCol: null,
+      skipHeader: true,
+      message: null
+    });
+  }
+
+  /* ============================================================
+     PDF — pdf.js 3.11.174, texte et positions, toutes les pages
+     ============================================================ */
+  async function handlePdf(buffer, token) {
+    const bytes = new Uint8Array(buffer);
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 1024)));
+    if (!head.includes('%PDF-')) {
+      showError({
+        code: 'corrupt',
+        title: 'Ce fichier n’est pas un PDF valide.',
+        text: `« ${state.fileName} » porte l’extension .pdf mais ne contient pas d’en-tête PDF reconnaissable.`,
+        hint: 'Le fichier est peut-être corrompu ou seule son extension a été renommée. Exportez à nouveau le rapport.'
+      });
+      return;
+    }
+
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
+    let loadingTask;
+    try {
+      loadingTask = window.pdfjsLib.getDocument({
+        data: bytes,
+        isEvalSupported: false
+      });
+    } catch (err) {
+      throw err;
+    }
+    const doc = await loadingTask.promise;
+    if (token !== state.token) { try { await loadingTask.destroy(); } catch (_) { /* noop */ } return; }
+
+    const numPages = doc.numPages;
+    state.pageCount = numPages;
+    state.fileMeta = `PDF · ${formatInt(numPages)} ${plural(numPages, 'page', 'pages')}`;
+    renderFileBar('loading');
+
+    const pages = [];
+    const errors = [];
+    for (let pn = 1; pn <= numPages; pn++) {
+      if (token !== state.token) { try { await loadingTask.destroy(); } catch (_) { /* noop */ } return; }
+      updateLoading('Lecture du PDF…', `Page ${pn} sur ${numPages}`, 8 + ((pn - 1) / numPages) * 86);
+      try {
+        const page = await doc.getPage(pn);
+        const content = await page.getTextContent();
+        const viewport = page.getViewport({ scale: 1 });
+        const items = [];
+        for (const raw of (content.items || [])) {
+          if (typeof raw.str !== 'string') continue;
+          const str = raw.str.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+          const width = Number(raw.width) || 0;
+          const tr = raw.transform || [1, 0, 0, 1, 0, 0];
+          const x = Number(tr[4]);
+          const y = Number(tr[5]);
+          if (!str || width <= 0 || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+          items.push({ str, x, y, w: width, h: Number(raw.height) || 0 });
+        }
+        pages.push({ number: pn, width: viewport.width, height: viewport.height, items });
+        if (typeof page.cleanup === 'function') page.cleanup();
+      } catch (pageErr) {
+        console.warn(`Page ${pn} illisible`, pageErr);
+        errors.push(`Page ${pn} : lecture du texte impossible.`);
+        pages.push({ number: pn, width: 0, height: 0, items: [] });
+      }
+    }
+    if (token !== state.token) return;
+
+    const totalChars = pages.reduce((sum, p) => sum + p.items.reduce((s, it) => s + it.str.replace(/\s+/g, '').length, 0), 0);
+    if (totalChars === 0) {
+      try { await loadingTask.destroy(); } catch (_) { /* noop */ }
+      showError({
+        code: 'scanned',
+        title: 'Aucun texte dans ce PDF.',
+        text: `« ${state.fileName} » ne contient aucun texte sélectionnable. Il s’agit probablement d’un PDF scanné (image), dont les numéros ne peuvent pas être lus automatiquement.`,
+        hint: 'Exportez le rapport en PDF texte depuis Odoo, ou utilisez le fichier Excel .xlsx correspondant.'
+      });
+      return;
+    }
+
+    updateLoading('Analyse des colonnes…', 'Repérage de la colonne « Lot/Série # » sur toutes les pages…', 96);
+    const extracted = extractPdfByColumns(pages);
+    try { await loadingTask.destroy(); } catch (_) { /* noop */ }
+    if (token !== state.token) return;
+
+    if (extracted.headerFound && extracted.pairs.length) {
+      commitExtraction(extracted.pairs, {
+        kind: 'pdf',
+        method: 'PDF · colonne « Lot/Série # »',
+        metaHeader: 'Article',
+        errors
+      });
+      return;
+    }
+
+    let message = null;
+    if (extracted.headerFound) {
+      message = `La colonne « Lot/Série # » a bien été repérée dans ce PDF, mais aucun numéro n’y a été trouvé. Saisissez un motif pour rechercher les numéros dans le texte.`;
+    }
+    showMapping({
+      type: 'pdf-pattern',
+      pages,
+      pattern: DEFAULT_PDF_PATTERN,
+      message,
+      errors
+    });
+  }
+
+  function matchHeaderRole(str) {
+    const key = normKey(str);
+    if (!key) return null;
+    for (const role of Object.keys(PDF_HEADER_KEYS)) {
+      if (PDF_HEADER_KEYS[role].includes(key)) return role;
+    }
+    return null;
+  }
+
+  function detectHeaderOnPage(page) {
+    if (!page.items.length) return null;
+    let anchor = null;
+    for (const it of page.items) {
+      if (matchHeaderRole(it.str) === 'serial') { anchor = it; break; }
+    }
+    if (!anchor) return null;
+
+    const line = page.items
+      .filter((it) => Math.abs(it.y - anchor.y) <= 2.8 && it.w > 0)
+      .sort((a, b) => a.x - b.x);
+    const used = new Set();
+    const cols = [];
+    for (const it of line) {
+      const role = matchHeaderRole(it.str);
+      if (role && !used.has(role)) {
+        used.add(role);
+        cols.push({ role, x: it.x, w: it.w, center: it.x + it.w / 2 });
+      }
+    }
+    if (!used.has('serial')) {
+      cols.push({ role: 'serial', x: anchor.x, w: anchor.w, center: anchor.x + anchor.w / 2 });
+    }
+    cols.sort((a, b) => a.center - b.center);
+
+    // Filet de sécurité : si un seul en-tête est reconnu, utiliser tous les fragments de la ligne.
+    if (cols.length < 2) {
+      cols.length = 0;
+      const anchorCenter = anchor.x + anchor.w / 2;
+      line.forEach((it, idx) => {
+        const isAnchor = Math.abs(it.y - anchor.y) <= 0.5 && Math.abs((it.x + it.w / 2) - anchorCenter) <= 0.5;
+        let role = isAnchor ? 'serial' : matchHeaderRole(it.str);
+        if (!role || cols.some((c) => c.role === role)) role = `col${idx}`;
+        cols.push({ role, x: it.x, w: it.w, center: it.x + it.w / 2 });
+      });
+      if (!cols.some((c) => c.role === 'serial')) {
+        cols.push({ role: 'serial', x: anchor.x, w: anchor.w, center: anchorCenter });
+      }
+      cols.sort((a, b) => a.center - b.center);
+    }
+
+    const centers = cols.map((c) => c.center);
+    const bounds = {};
+    for (let i = 0; i < cols.length; i++) {
+      const left = i === 0 ? 0 : (centers[i - 1] + centers[i]) / 2;
+      const right = i === cols.length - 1 ? page.width : (centers[i] + centers[i + 1]) / 2;
+      if (!bounds[cols[i].role]) {
+        bounds[cols[i].role] = { left, right, center: centers[i], x: cols[i].x, w: cols[i].w };
+      }
+    }
+    const xs = page.items.map((it) => it.x).filter(Number.isFinite);
+    const pageLeft = xs.length ? Math.min(...xs) : 0;
+    return { anchorY: anchor.y, cols, bounds, pageLeft };
+  }
+
+  function extractPdfByColumns(pages) {
+    let lastHeader = null;
+    let anyDetected = false;
+    const pairs = [];
+
+    for (const page of pages) {
+      const detected = page.items.length ? detectHeaderOnPage(page) : null;
+      const header = detected || lastHeader;
+      if (detected) { lastHeader = detected; anyDetected = true; }
+      if (!header) continue;
+      const serialB = header.bounds.serial;
+      if (!serialB) continue;
+      const headerY = detected ? detected.anchorY : page.height + 100;
+      const headerYs = page.items
+        .filter((it) => matchHeaderRole(it.str) === 'serial')
+        .map((it) => it.y);
+
+      const serialItems = page.items.filter((it) => {
+        if (it.y >= headerY - 2.5) return false;
+        if (headerYs.some((hy) => Math.abs(it.y - hy) <= 2.8)) return false;
+        const center = it.x + it.w / 2;
+        return center >= serialB.left && center <= serialB.right;
+      });
+      if (!serialItems.length) continue;
+
+      // Regrouper les fragments d'une même ligne de numéro.
+      serialItems.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+      const groups = [];
+      for (const it of serialItems) {
+        const g = groups[groups.length - 1];
+        if (g && Math.abs(g.y - it.y) <= 1.6) g.items.push(it);
+        else groups.push({ y: it.y, items: [it] });
+      }
+      const rows = groups.map((g) => ({
+        y: g.y,
+        value: cleanSerial(g.items.slice().sort((a, b) => a.x - b.x).map((it) => it.str).join('')),
+        parts: []
+      })).filter((row) => row.value);
+      if (!rows.length) continue;
+
+      // Colonne « Article » : même ligne ou ligne voisine (cellule sur deux lignes).
+      const artB = header.bounds.article;
+      if (artB) {
+        let left = artB.left;
+        const right = artB.right;
+        const refB = header.bounds.reference;
+        const artIdx = header.cols.findIndex((c) => c.role === 'article');
+        const refIdx = header.cols.findIndex((c) => c.role === 'reference');
+        if (refB && refIdx >= 0 && artIdx === refIdx + 1) {
+          // La première colonne est centrée sur son en-tête ; on en déduit sa limite droite
+          // pour ne pas confondre la référence (colonne 1) avec l'article (colonne 2).
+          const refRight = 2 * refB.center - header.pageLeft;
+          if (Number.isFinite(refRight) && refRight > refB.center + 2 && refRight < right - 5) {
+            left = refRight - 1.2;
+          }
+        }
+        const articleItems = page.items.filter((it) => {
+          if (it.y >= headerY - 2.5) return false;
+          if (headerYs.some((hy) => Math.abs(it.y - hy) <= 2.8)) return false;
+          if (it.x >= left - 0.6 && it.x < right) return true;
+          const center = it.x + it.w / 2;
+          return center >= left && center < right;
+        });
+        if (articleItems.length) {
+          const ys = rows.map((r) => r.y);
+          const gaps = [];
+          for (let i = 1; i < ys.length; i++) gaps.push(ys[i - 1] - ys[i]);
+          gaps.sort((a, b) => a - b);
+          const medianGap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 22;
+          const tolerance = gaps.length ? Math.max(7.5, Math.min(26, medianGap * 0.5)) : 24;
+          for (const it of articleItems) {
+            let best = null, bestDist = Infinity;
+            for (const row of rows) {
+              const d = Math.abs(it.y - row.y);
+              if (d < bestDist) { bestDist = d; best = row; }
+            }
+            if (best && bestDist <= tolerance) best.parts.push(it);
+          }
+        }
+      }
+
+      for (const row of rows) {
+        const meta = cleanMeta(row.parts
+          .slice()
+          .sort((a, b) => (b.y - a.y) || (a.x - b.x))
+          .map((it) => it.str)
+          .join(' '));
+        pairs.push({ value: row.value, meta });
+      }
+    }
+
+    return { headerFound: anyDetected, pairs };
+  }
+
+  function buildPageText(items) {
+    const sorted = items.slice().sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    const lines = [];
+    for (const it of sorted) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - it.y) <= 2.5) last.items.push(it);
+      else lines.push({ y: it.y, items: [it] });
+    }
+    return lines
+      .map((line) => line.items.sort((a, b) => a.x - b.x).map((it) => it.str).join(' '))
+      .join('\n');
+  }
+
+  function compileUserPattern(input) {
+    const raw = String(input ?? '').trim();
+    if (!raw) throw new Error('empty');
+    let source = raw;
+    let flags = 'gm';
+    const literal = /^\/(.+)\/([a-z]*)$/.exec(raw);
+    if (literal) {
+      source = literal[1];
+      flags = literal[2] || '';
+    }
+    if (!flags.includes('g')) flags += 'g';
+    return new RegExp(source, flags);
+  }
+
+  function applyPatternToPages(pages, regex) {
+    const pairs = [];
+    for (const page of pages) {
+      const text = buildPageText(page.items);
+      regex.lastIndex = 0;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const value = cleanSerial(match[0]);
+        if (value) pairs.push({ value, meta: '' });
+        if (match[0].length === 0) regex.lastIndex++;
+      }
+    }
+    return pairs;
+  }
+
+  /* ============================================================
+     Mapping manuel (colonne Excel ou motif PDF)
+     ============================================================ */
+  function showMapping(mapping) {
+    state.mapping = mapping;
+    renderFileBar('mapping');
+    setPhase('mapping');
+    renderMapping();
+  }
+
+  function renderMapping() {
+    const m = state.mapping;
+    if (!m) return;
+    if (m.type === 'pdf-pattern') renderPdfMapping(m);
+    else if (m.type === 'excel-column') renderExcelMapping(m);
+  }
+
+  function mappingErrorMarkup(message) {
+    return `${ICON_WARNING}<span>${esc(message)}</span>`;
+  }
+  function showMappingError(message) {
+    const box = $('mappingError');
+    if (!box) return;
+    box.innerHTML = mappingErrorMarkup(message);
+    box.classList.remove('hidden');
+  }
+  function clearMappingError() {
+    const box = $('mappingError');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  }
+
+  function bindMappingCommonActions() {
+    els.mappingPanel.querySelectorAll('[data-action="choose"]').forEach((btn) => btn.addEventListener('click', openFilePicker));
+    els.mappingPanel.querySelectorAll('[data-action="home"]').forEach((btn) => btn.addEventListener('click', resetToIdle));
+  }
+
+  function renderPdfMapping(m) {
+    const count = state.pageCount;
+    const intro = m.message || `L’en-tête « Lot/Série # » n’a pas été repéré dans ce document de ${formatInt(count)} ${plural(count, 'page', 'pages')}. Saisissez un motif pour rechercher les numéros dans le texte du PDF.`;
+    els.mappingPanel.innerHTML = `
+      <div class="panel mapping-card">
+        <div class="mapping-head">
+          <p class="eyebrow">Colonne introuvable</p>
+          <h2>Repérons les numéros dans ce PDF.</h2>
+          <p>${esc(intro)}</p>
+        </div>
+        <form id="patternForm" class="mapping-form" novalidate>
+          <label class="field-label" for="patternInput">Motif à rechercher dans le texte (expression régulière)</label>
+          <div class="pattern-row">
+            <input id="patternInput" name="pattern" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="patternHint">
+            <button type="submit" class="btn btn-accent">Appliquer le motif</button>
+          </div>
+          <p class="field-hint" id="patternHint">Le motif est appliqué à toutes les pages, dans l’ordre de lecture. Exemple prérempli : <code>\\bCSE\\d{13}\\b</code> (CSE suivi de 13 chiffres). Vous pouvez le modifier, par exemple <code>\\d{5,}</code> ou <code>CSE\\d{13}</code>.</p>
+          <div id="mappingError" class="inline-error hidden" role="alert"></div>
+        </form>
+        <div class="mapping-actions">
+          <button type="button" class="btn btn-outline" data-action="choose">Choisir un autre fichier</button>
+          <button type="button" class="btn btn-quiet" data-action="home">Revenir à l’accueil</button>
+        </div>
+      </div>`;
+    const input = $('patternInput');
+    input.value = m.pattern !== undefined ? m.pattern : DEFAULT_PDF_PATTERN;
+    bindMappingCommonActions();
+    const form = $('patternForm');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      m.pattern = input.value;
+      applyPdfPattern();
+    });
+    input.addEventListener('input', clearMappingError);
+    requestAnimationFrame(() => {
+      try { input.focus({ preventScroll: true }); input.select(); } catch (_) { /* noop */ }
+    });
+  }
+
+  function applyPdfPattern() {
+    const m = state.mapping;
+    if (!m || m.type !== 'pdf-pattern') return;
+    const input = $('patternInput');
+    if (input) m.pattern = input.value;
+    let regex;
+    try {
+      regex = compileUserPattern(m.pattern);
+    } catch (err) {
+      showMappingError('Motif invalide. Vérifiez les parenthèses, crochets et antislashes — par exemple \\bCSE\\d{13}\\b.');
+      return;
+    }
+    const pairs = applyPatternToPages(m.pages, regex);
+    if (!pairs.length) {
+      showMappingError('Aucun numéro ne correspond à ce motif dans le PDF. Vérifiez le motif ou essayez l’exemple précomplété \\bCSE\\d{13}\\b.');
+      return;
+    }
+    commitExtraction(pairs, {
+      kind: 'pdf',
+      method: 'PDF · motif personnalisé',
+      errors: Array.isArray(m.errors) ? m.errors : []
+    });
+  }
+
+  function mappingColumnsForSheet(sheet) {
+    const rows = sheet.rows || [];
+    const maxCols = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    const cols = [];
+    for (let c = 0; c < maxCols; c++) {
+      let hasAny = false;
+      const samples = [];
+      for (let r = 0; r < rows.length; r++) {
+        const txt = cleanMeta(rows[r][c]);
+        if (txt) hasAny = true;
+        if (r > 0 && txt && samples.length < 2) samples.push(truncate(txt, 24));
+      }
+      if (!hasAny) continue;
+      const header = cleanMeta(rows[0] && rows[0][c]);
+      cols.push({
+        index: c,
+        letter: colLetter((sheet.colOffset || 0) + c),
+        title: header || `Colonne ${colLetter((sheet.colOffset || 0) + c)} (sans en-tête)`,
+        samples
+      });
+    }
+    return cols;
+  }
+
+  function renderExcelMapping(m) {
+    let sheet = m.sheets.find((s) => s.name === m.activeSheet);
+    if (!sheet) { sheet = m.sheets[0]; m.activeSheet = sheet.name; }
+    const cols = mappingColumnsForSheet(sheet);
+    if (m.selectedCol != null && !cols.some((c) => c.index === m.selectedCol)) m.selectedCol = null;
+    const intro = m.message || 'L’en-tête « Lot/numéro de série » n’a pas été trouvé dans ce classeur. Sélectionnez la colonne qui contient les numéros de série : les zéros initiaux et l’ordre des lignes seront conservés.';
+    const sheetControl = m.sheets.length > 1 ? `
+      <div class="mapping-controls">
+        <label class="select-field" for="mapSheet">
+          Feuille du classeur
+          <span class="select-wrap">
+            <select id="mapSheet">
+              ${m.sheets.map((s) => `<option value="${esc(s.name)}"${s.name === sheet.name ? ' selected' : ''}>${esc(s.name)} · ${formatInt(s.rows.length)} ${plural(s.rows.length, 'ligne', 'lignes')}</option>`).join('')}
+            </select>
+          </span>
+        </label>
+      </div>` : '';
+    const cards = cols.length ? cols.map((c) => `
+      <label class="col-card">
+        <input type="radio" name="mapCol" value="${c.index}"${m.selectedCol === c.index ? ' checked' : ''}>
+        <span class="col-letter" aria-hidden="true">${esc(c.letter)}</span>
+        <span class="col-body">
+          <strong title="${esc(c.title)}">${esc(truncate(c.title, 32))}</strong>
+          <small title="${esc(c.samples.join(' · '))}">${c.samples.length ? `Ex. : ${esc(c.samples.join(' · '))}` : 'Aucune valeur de données'}</small>
+        </span>
+      </label>`).join('') : '<p class="field-hint">Aucune colonne exploitable dans cette feuille.</p>';
+
+    els.mappingPanel.innerHTML = `
+      <div class="panel mapping-card">
+        <div class="mapping-head">
+          <p class="eyebrow">Colonne introuvable</p>
+          <h2>Choisissez la colonne des numéros de série.</h2>
+          <p>${esc(intro)}</p>
+        </div>
+        <form id="excelMapForm" class="mapping-form" novalidate>
+          ${sheetControl}
+          <div class="mapping-subhead">Colonne à extraire${cols.length ? ` · ${formatInt(cols.length)} ${plural(cols.length, 'colonne', 'colonnes')}` : ''}</div>
+          <div class="column-grid" role="radiogroup" aria-label="Colonnes du classeur">${cards}</div>
+          <div class="mapping-checks">
+            <label class="checkline" for="skipHeaderCheck">
+              <input type="checkbox" id="skipHeaderCheck"${m.skipHeader ? ' checked' : ''}>
+              Ignorer la première ligne (en-têtes de colonnes)
+            </label>
+          </div>
+          <div id="mappingError" class="inline-error hidden" role="alert"></div>
+          <div class="mapping-actions">
+            <button type="submit" class="btn btn-accent">Extraire la colonne</button>
+            <button type="button" class="btn btn-outline" data-action="choose">Choisir un autre fichier</button>
+            <button type="button" class="btn btn-quiet" data-action="home">Revenir à l’accueil</button>
+          </div>
+        </form>
+      </div>`;
+    bindMappingCommonActions();
+    const form = $('excelMapForm');
+    form.addEventListener('submit', (e) => { e.preventDefault(); applyExcelMapping(); });
+    els.mappingPanel.querySelectorAll('input[name="mapCol"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) { m.selectedCol = Number(radio.value); clearMappingError(); }
+      });
+    });
+    const skip = $('skipHeaderCheck');
+    if (skip) skip.addEventListener('change', () => { m.skipHeader = skip.checked; });
+    const sheetSelect = $('mapSheet');
+    if (sheetSelect) {
+      sheetSelect.addEventListener('change', () => {
+        m.activeSheet = sheetSelect.value;
+        m.selectedCol = null;
+        renderMapping();
+      });
+    }
+    requestAnimationFrame(() => {
+      const first = els.mappingPanel.querySelector('input[name="mapCol"]');
+      const target = first || $('mapSheet') || skip;
+      if (target) { try { target.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+    });
+  }
+
+  function applyExcelMapping() {
+    const m = state.mapping;
+    if (!m || m.type !== 'excel-column') return;
+    const sheet = m.sheets.find((s) => s.name === m.activeSheet) || m.sheets[0];
+    if (!sheet) return;
+    if (m.selectedCol == null) {
+      showMappingError('Choisissez d’abord une colonne à extraire.');
+      return;
+    }
+    const col = Number(m.selectedCol);
+    if (!Number.isInteger(col) || col < 0) {
+      showMappingError('La colonne choisie est invalide. Sélectionnez-en une autre.');
+      return;
+    }
+    let colisCol = findColisColumn(sheet.rows);
+    if (colisCol === col) colisCol = -1;
+    const startRow = m.skipHeader === false ? 0 : 1;
+    const pairs = extractExcelPairs(sheet.rows, startRow, col, colisCol);
+    const letter = colLetter((sheet.colOffset || 0) + col);
+    if (!pairs.length) {
+      showMappingError(`Aucun numéro trouvé dans la colonne ${letter}. Essayez une autre colonne ou vérifiez que la première ligne n’est pas ignorée à tort.`);
+      return;
+    }
+    state.fileMeta = `XLSX · ${sheet.name}`;
+    commitExtraction(pairs, {
+      kind: 'xlsx',
+      method: `Excel · colonne ${letter}`,
+      errors: []
+    });
+  }
+
+  /* ============================================================
+     Résultat, doublons, résumé
+     ============================================================ */
+  function commitExtraction(pairs, info) {
+    const cleaned = [];
+    for (const p of pairs || []) {
+      const value = cleanSerial(p && p.value);
+      if (!value) continue;
+      cleaned.push({ value, meta: cleanMeta(p && p.meta) });
+    }
+    if (!cleaned.length) {
+      showError({
+        code: 'emptyResult',
+        title: 'Aucun numéro de série trouvé.',
+        text: 'Le fichier a été lu, mais aucun numéro exploitable n’en a été extrait.',
+        hint: 'Vérifiez le fichier source ou choisissez une autre colonne.'
+      });
+      return;
+    }
+
+    const counts = new Map();
+    for (const p of cleaned) counts.set(p.value, (counts.get(p.value) || 0) + 1);
+    const items = cleaned.map((p, index) => ({
+      id: index,
+      value: p.value,
+      meta: p.meta,
+      selected: true,
+      duplicate: counts.get(p.value) > 1,
+      dupCount: counts.get(p.value),
+      _hay: fold(`${p.value} ${p.meta}`)
+    }));
+    const seen = new Set();
+    const dupGroups = [];
+    for (const it of items) {
+      if (it.duplicate && !seen.has(it.value)) {
+        seen.add(it.value);
+        dupGroups.push({ value: it.value, count: it.dupCount });
+      }
+    }
+
+    state.items = items;
+    state.dupGroups = dupGroups;
+    state.dupExtra = items.length - counts.size;
+    state.errors = Array.isArray(info && info.errors) ? info.errors.slice() : [];
+    state.method = (info && info.method) || '';
+    state.metaAvailable = items.some((it) => !!it.meta);
+    state.showMeta = state.metaAvailable;
+    state.mapping = null;
+    state.query = '';
+    els.searchInput.value = '';
+
+    renderFileBar('ready');
+    setPhase('ready');
+    renderSummary();
+    renderAlerts();
+    syncOptionUI();
+    renderGrid();
+    updateSelectionUI();
+    window.scrollTo(0, 0);
+  }
+
+  function renderSummary() {
+    const total = state.items.length;
+    const unique = total - state.dupExtra;
+    const dupExtra = state.dupExtra;
+    const dupGroupsCount = state.dupGroups.length;
+    const errCount = state.errors.length;
+    const kindLabel = state.kind === 'pdf' ? 'PDF' : 'XLSX';
+    const subFound = dupExtra > 0
+      ? `${formatInt(unique)} ${plural(unique, 'unique', 'uniques')} · ordre du fichier`
+      : 'Tous distincts · ordre du fichier';
+    const subDup = dupExtra > 0
+      ? `${formatInt(dupGroupsCount)} ${plural(dupGroupsCount, 'numéro concerné', 'numéros concernés')}`
+      : 'Aucun numéro en double';
+    const subErr = errCount > 0
+      ? 'Lecture partielle · voir le détail'
+      : 'Extraction sans erreur';
+
+    els.summaryGrid.innerHTML = `
+      <div class="summary-card file-card">
+        <span class="file-badge" aria-hidden="true">${esc(kindLabel)}</span>
+        <div class="file-card-body">
+          <div class="summary-label">Fichier source</div>
+          <div class="summary-filename" title="${esc(state.fileName)}">${esc(state.fileName)}</div>
+          <div class="summary-sub" title="${esc(state.method)}">${esc(state.method || state.fileMeta)}</div>
+        </div>
+      </div>
+      <div class="summary-card metric">
+        <div class="summary-label"><span class="dot dot-accent"></span>Numéros trouvés</div>
+        <div class="summary-value">${formatInt(total)}<small>${plural(total, 'numéro', 'numéros')}</small></div>
+        <div class="summary-sub">${esc(subFound)}</div>
+      </div>
+      <div class="summary-card metric ${dupExtra > 0 ? 'dup-alert' : ''}">
+        <div class="summary-label"><span class="dot ${dupExtra > 0 ? 'dot-amber' : 'dot-green'}"></span>Doublons</div>
+        <div class="summary-value">${formatInt(dupExtra)}</div>
+        <div class="summary-sub">${esc(subDup)}</div>
+      </div>
+      <div class="summary-card metric ${errCount > 0 ? 'err-alert' : ''}">
+        <div class="summary-label"><span class="dot ${errCount > 0 ? 'dot-red' : 'dot-green'}"></span>Erreurs</div>
+        <div class="summary-value">${formatInt(errCount)}</div>
+        <div class="summary-sub">${esc(subErr)}</div>
+      </div>`;
+  }
+
+  function renderAlerts() {
+    if (state.dupGroups.length) {
+      const shown = state.dupGroups.slice(0, 6).map((g) => `${g.value} ×${g.count}`).join(' · ');
+      const rest = state.dupGroups.length - 6;
+      const more = rest > 0 ? ` · +${formatInt(rest)} ${plural(rest, 'autre numéro', 'autres numéros')}` : '';
+      els.dupAlert.innerHTML = `${ICON_WARNING}
+        <div class="alert-body">
+          <strong>${formatInt(state.dupExtra)} ${plural(state.dupExtra, 'doublon détecté', 'doublons détectés')}.</strong>
+          Toutes les occurrences sont conservées, dans leur ordre d’origine, et seront imprimées si elles sont sélectionnées.
+          <div class="alert-list">${esc(shown + more)}</div>
+        </div>`;
+      els.dupAlert.classList.remove('hidden');
+    } else {
+      els.dupAlert.classList.add('hidden');
+      els.dupAlert.innerHTML = '';
+    }
+
+    if (state.errors.length) {
+      const shown = state.errors.slice(0, 4).join(' · ');
+      const rest = state.errors.length - 4;
+      const more = rest > 0 ? ` · +${formatInt(rest)} ${plural(rest, 'autre erreur', 'autres erreurs')}` : '';
+      els.extractErrorAlert.innerHTML = `${ICON_ERROR}
+        <div class="alert-body">
+          <strong>${formatInt(state.errors.length)} ${plural(state.errors.length, 'erreur rencontrée', 'erreurs rencontrées')} pendant la lecture.</strong>
+          Les pages ou lignes lisibles ont tout de même été extraites.
+          <div class="alert-list">${esc(shown + more)}</div>
+        </div>`;
+      els.extractErrorAlert.classList.remove('hidden');
+    } else {
+      els.extractErrorAlert.classList.add('hidden');
+      els.extractErrorAlert.innerHTML = '';
+    }
+  }
+
+  /* ============================================================
+     Aperçu : grille, recherche, sélection
+     ============================================================ */
+  let printUpdateTimer = null;
+
+  function queryTokens() {
+    return fold(state.query).trim().split(/\s+/).filter(Boolean);
+  }
+
+  function getVisibleItems() {
+    const tokens = queryTokens();
+    if (!tokens.length) return state.items;
+    return state.items.filter((it) => tokens.every((t) => it._hay.includes(t)));
+  }
+
+  function renderGrid() {
+    if (!state.items.length) {
+      els.labelGrid.innerHTML = '';
+      els.viewCount.textContent = '0';
+      return;
+    }
+    const withMeta = state.metaAvailable && state.showMeta;
+    const html = state.items.map((it, idx) => {
+      const ordinal = String(idx + 1).padStart(3, '0');
+      const metaHtml = withMeta && it.meta
+        ? `<span class="label-meta" title="${esc(it.meta)}">${esc(it.meta)}</span>` : '';
+      return `
+        <label class="label-card${it.selected ? ' is-selected' : ''}" data-id="${it.id}">
+          <input class="card-input" type="checkbox" data-id="${it.id}"${it.selected ? ' checked' : ''} aria-label="Étiquette ${idx + 1} : ${esc(it.value)}">
+          <span class="card-top">
+            <span class="check-ui" aria-hidden="true">${ICON_CHECK}</span>
+            <span class="card-index">N° ${ordinal}</span>
+            ${it.duplicate ? '<span class="dup-badge" title="Ce numéro apparaît plusieurs fois dans le fichier">Doublon</span>' : ''}
+          </span>
+          <span class="label-stage">
+            <span class="label-face" data-format="${state.format}">
+              ${metaHtml}
+              <span class="label-barcode"><svg data-role="barcode" preserveAspectRatio="xMidYMid meet" focusable="false"></svg></span>
+            </span>
+          </span>
+        </label>`;
+    }).join('');
+    els.labelGrid.innerHTML = html;
+    const svgs = els.labelGrid.querySelectorAll('svg[data-role="barcode"]');
+    state.items.forEach((it, idx) => {
+      if (svgs[idx]) renderBarcode(svgs[idx], it.value);
+    });
+    applySearchVisibility();
+    updateSelectionUI();
+  }
+
+  function applySearchVisibility() {
+    const tokens = queryTokens();
+    const hasQuery = tokens.length > 0;
+    const visible = getVisibleItems();
+    const visibleIds = new Set(visible.map((it) => it.id));
+    els.labelGrid.querySelectorAll('.label-card').forEach((card) => {
+      card.hidden = !visibleIds.has(Number(card.dataset.id));
+    });
+    els.searchClear.classList.toggle('hidden', state.query.length === 0);
+    els.filterText.classList.toggle('hidden', !hasQuery);
+    els.filterText.textContent = hasQuery
+      ? `${formatInt(visible.length)} ${plural(visible.length, 'résultat', 'résultats')} sur ${formatInt(state.items.length)}`
+      : '';
+    els.viewCount.textContent = formatInt(hasQuery ? visible.length : state.items.length);
+    const empty = hasQuery && visible.length === 0;
+    els.noResults.classList.toggle('hidden', !empty);
+    if (empty) els.noResultsText.textContent = `Aucune étiquette ne correspond à « ${state.query.trim()} ».`;
+  }
+
+  function clearSearch() {
+    state.query = '';
+    els.searchInput.value = '';
+    applySearchVisibility();
+    updateSelectionUI();
+    try { els.searchInput.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+  }
+
+  function updateSelectionUI() {
+    const items = state.items;
+    const visible = getVisibleItems();
+    const selectedCount = items.reduce((n, it) => n + (it.selected ? 1 : 0), 0);
+    els.selectionText.innerHTML = `<strong>${formatInt(selectedCount)}</strong> ${plural(selectedCount, 'étiquette sélectionnée', 'étiquettes sélectionnées')} sur ${formatInt(items.length)}`;
+    els.selectAllBtn.disabled = visible.length === 0 || visible.every((it) => it.selected);
+    els.deselectAllBtn.disabled = visible.length === 0 || visible.every((it) => !it.selected);
+    const filtered = queryTokens().length > 0;
+    els.selectAllBtn.title = filtered ? 'Sélectionner les résultats affichés' : 'Sélectionner toutes les étiquettes';
+    els.deselectAllBtn.title = filtered ? 'Désélectionner les résultats affichés' : 'Désélectionner toutes les étiquettes';
+    updatePrintSummary(selectedCount);
+    schedulePrintUpdate();
+  }
+
+  function setVisibleSelection(selected) {
+    const visible = getVisibleItems();
+    if (!visible.length) return;
+    const visibleIds = new Set(visible.map((it) => it.id));
+    for (const it of visible) it.selected = selected;
+    els.labelGrid.querySelectorAll('.label-card').forEach((card) => {
+      const id = Number(card.dataset.id);
+      if (!visibleIds.has(id)) return;
+      card.classList.toggle('is-selected', selected);
+      const input = card.querySelector('.card-input');
+      if (input) input.checked = selected;
+    });
+    updateSelectionUI();
+  }
+
+  /* ============================================================
+     Options & formats
+     ============================================================ */
+  function syncOptionUI() {
+    const isPdf = state.kind === 'pdf';
+    els.metaOptionLabel.textContent = isPdf ? "Afficher l'article" : 'Afficher le colis de destination';
+    let hint;
+    if (!state.metaAvailable) {
+      hint = isPdf ? 'Aucun article détecté dans ce PDF.' : 'Aucun colis de destination renseigné dans ce fichier.';
+    } else {
+      hint = isPdf ? 'Colonne « Article » du rapport' : 'Colonne « Colis de destination » (si renseignée)';
+    }
+    els.metaOptionHint.textContent = hint;
+    els.metaToggle.disabled = !state.metaAvailable;
+    els.metaToggle.checked = state.metaAvailable && state.showMeta;
+    els.metaOptionRow.classList.toggle('is-disabled', !state.metaAvailable);
+  }
+
+  function updatePageRule() {
+    if (els.pageRule) els.pageRule.textContent = FORMATS[state.format].pageRule;
+  }
+
+  function updatePrintSummary(selectedCount) {
+    const fmt = FORMATS[state.format];
+    const pages = selectedCount > 0 ? Math.ceil(selectedCount / fmt.perPage) : 0;
+    els.pageCount.textContent = formatInt(pages);
+    els.pageCountLabel.textContent = state.format === 'a4'
+      ? `page${pages > 1 ? 's' : ''} A4`
+      : `page${pages > 1 ? 's' : ''} thermique${pages > 1 ? 's' : ''}`;
+    els.printTotal.textContent = `${formatInt(selectedCount)} ${plural(selectedCount, 'étiquette', 'étiquettes')}`;
+    els.printCount.textContent = formatInt(selectedCount);
+    els.printBtn.disabled = selectedCount === 0;
+    els.exportBtn.disabled = selectedCount === 0;
+    els.scaleNoteText.textContent = state.format === 'a4'
+      ? 'Format A4 · marges « Aucune » · sans ajustement.'
+      : 'Format 50 × 30 mm · marges « Aucune » · sans ajustement.';
+  }
+
+  function syncFormatUI() {
+    document.querySelectorAll('.format-card').forEach((card) => {
+      const active = card.dataset.formatCard === state.format;
+      card.classList.toggle('is-active', active);
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = active;
+    });
+    updatePageRule();
+    updatePrintSummary(state.items.reduce((n, it) => n + (it.selected ? 1 : 0), 0));
+  }
+
+  function setFormat(format) {
+    if (!FORMATS[format]) return;
+    if (state.format === format) { syncFormatUI(); return; }
+    state.format = format;
+    syncFormatUI();
+    if (state.phase === 'ready') renderGrid();
+    schedulePrintUpdate();
+  }
+
+  /* ============================================================
+     Impression : construction du DOM dédié
+     ============================================================ */
+  function schedulePrintUpdate() {
+    clearTimeout(printUpdateTimer);
+    printUpdateTimer = setTimeout(() => {
+      if (state.phase === 'ready') buildPrintDOM();
+    }, 60);
+  }
+
+  function buildPrintDOM() {
+    updatePageRule();
+    const items = state.items.filter((it) => it.selected);
+    els.printRoot.innerHTML = '';
+    if (!items.length) return;
+    const fmt = FORMATS[state.format];
+    const frag = document.createDocumentFragment();
+    let pageNo = 0;
+    for (let start = 0; start < items.length; start += fmt.perPage) {
+      pageNo++;
+      const page = document.createElement('section');
+      page.className = `print-page mode-${state.format}`;
+      page.dataset.page = String(pageNo);
+      const chunk = items.slice(start, start + fmt.perPage);
+      for (const it of chunk) {
+        const label = document.createElement('div');
+        label.className = 'print-label';
+        label.dataset.value = it.value;
+        const face = document.createElement('div');
+        face.className = 'label-face';
+        face.dataset.format = state.format;
+        if (state.metaAvailable && state.showMeta && it.meta) {
+          const meta = document.createElement('div');
+          meta.className = 'label-meta';
+          meta.textContent = it.meta;
+          face.appendChild(meta);
+        }
+        const bc = document.createElement('div');
+        bc.className = 'label-barcode';
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('data-role', 'barcode');
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svg.setAttribute('focusable', 'false');
+        bc.appendChild(svg);
+        face.appendChild(bc);
+        label.appendChild(face);
+        page.appendChild(label);
+        renderBarcode(svg, it.value);
+      }
+      frag.appendChild(page);
+    }
+    els.printRoot.appendChild(frag);
+  }
+
+  function printLabels() {
+    const selected = state.items.filter((it) => it.selected);
+    if (!selected.length) return;
+    buildPrintDOM();
+    window.print();
+  }
+
+  /* ============================================================
+     Export PDF (jsPDF) — étiquettes sélectionnées uniquement
+     ============================================================ */
+  function isoToday() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function pdfBarcodeEncoding(value) {
+    // JsBarcode sur un objet simple : renvoie les modules CODE128 sans passer par un SVG.
+    const obj = {};
+    window.JsBarcode(obj, value, { format: 'CODE128' });
+    const enc = obj.encodings && obj.encodings[0];
+    if (!enc || typeof enc.data !== 'string' || !enc.data) throw new Error('Encodage CODE128 vide');
+    return enc.data;
+  }
+
+  function fitTextToWidth(doc, text, maxWidth) {
+    const s = String(text);
+    if (doc.getTextWidth(s) <= maxWidth) return s;
+    const ell = '...';
+    let cut = s;
+    while (cut.length > 1 && doc.getTextWidth(cut + ell) > maxWidth) cut = cut.slice(0, -1);
+    return cut.replace(/\s+$/, '') + ell;
+  }
+
+  function drawPdfLabel(doc, item, x, y, w, h, opts) {
+    const isThermal = opts.format === 'thermal';
+    // 10 modules de silence de chaque côté (20 au total) + une petite marge externe.
+    const outerX = isThermal ? 1.2 : 1.5;
+    let data = '';
+    try {
+      data = pdfBarcodeEncoding(item.value);
+    } catch (err) {
+      console.warn('Code-barres PDF impossible pour', item.value, err);
+    }
+    const modules = data.length;
+    const metaText = opts.showMeta && item.meta ? String(item.meta).replace(/\s+/g, ' ').trim() : '';
+    const metaSize = 7.5;                 // pt — minimum demandé : 7 pt
+    const metaMM = metaSize * 25.4 / 72;
+    const metaLineH = metaMM * 1.25;
+    const metaPadX = isThermal ? 2.4 : 3.2;
+    const metaTop = isThermal ? 1.4 : 1.6;
+    const numSize = isThermal ? 8 : 8.5;
+    const numMM = numSize * 25.4 / 72;
+    const barsH = isThermal ? 9 : 13;
+    const textGap = isThermal ? 1 : 1.2;
+    // Hauteur réservée au numéro : ligne de base (0,82 em) + jambages (0,33 em).
+    const numBox = numMM * 1.15;
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(metaSize);
+
+    // Texte optionnel (colis de destination ou article) : 2 lignes maximum, comme dans l'aperçu.
+    let metaLines = [];
+    if (metaText) {
+      const maxMetaW = w - 2 * metaPadX;
+      const raw = doc.splitTextToSize(metaText, maxMetaW);
+      metaLines = raw.slice(0, 2);
+      if (raw.length > 2) metaLines[1] = fitTextToWidth(doc, `${metaLines[1]}...`, maxMetaW);
+    }
+    let metaBottom = y;
+    if (metaLines.length) {
+      let baseline = y + metaTop + metaMM * 0.82;
+      for (const line of metaLines) {
+        doc.text(line, x + w / 2, baseline, { align: 'center' });
+        baseline += metaLineH;
+      }
+      const metaLastBaseline = y + metaTop + metaMM * 0.82 + (metaLines.length - 1) * metaLineH;
+      // Jambages compris : le silence de ≥ 10 modules est garanti entre le texte et les barres.
+      metaBottom = metaLastBaseline + metaMM * 0.32;
+    }
+
+    // Bloc code-barres + numéro. Le module est limité par la largeur (10 modules de blanc
+    // à gauche et à droite) ET par la hauteur (10 modules de blanc de chaque côté du
+    // bloc, entre le texte optionnel et le bord bas) : un code très court est donc
+    // légèrement rétréci plutôt que de rogner les zones de silence.
+    const block = barsH + textGap + numBox;
+    const moduleMaxX = modules ? (w - 2 * outerX) / (modules + 20) : 0;
+    const freeV = (metaLines.length ? (y + h - metaBottom) : h) - block;
+    const moduleMaxY = freeV > 0 ? freeV / 20 : 0;
+    const module = modules ? Math.min(moduleMaxX, moduleMaxY) : 0;
+    const quiet = 10 * module; // marge blanche minimale (mm) sur chaque côté
+    const barsTop = metaLines.length
+      ? metaBottom + quiet
+      : y + Math.max(quiet, (h - block) / 2);
+
+    // Barres vectorielles : chaque suite de modules « 1 » consécutifs devient un rectangle noir.
+    if (modules) {
+      doc.setFillColor(0, 0, 0);
+      const x0 = x + (w - modules * module) / 2;
+      let i = 0;
+      while (i < modules) {
+        if (data.charCodeAt(i) === 49) {
+          let j = i + 1;
+          while (j < modules && data.charCodeAt(j) === 49) j++;
+          doc.rect(x0 + i * module, barsTop, (j - i) * module, barsH, 'F');
+          i = j;
+        } else {
+          i++;
+        }
+      }
+    }
+
+    // Numéro lisible sous les barres. Rétréci si nécessaire pour rester entier (pas de troncature).
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 0);
+    const valueRaw = String(item.value);
+    const maxNumW = w - 2 * outerX;
+    let valueSize = numSize;
+    doc.setFontSize(valueSize);
+    while (valueSize > 5 && doc.getTextWidth(valueRaw) > maxNumW) {
+      valueSize = Math.max(5, valueSize - 0.25);
+      doc.setFontSize(valueSize);
+    }
+    const valueText = doc.getTextWidth(valueRaw) <= maxNumW ? valueRaw : fitTextToWidth(doc, valueRaw, maxNumW);
+    const numBaseline = barsTop + barsH + textGap + numMM * 0.82;
+    doc.text(valueText, x + w / 2, numBaseline, { align: 'center' });
+  }
+
+  function exportPdf() {
+    const selected = state.items.filter((it) => it.selected);
+    if (!selected.length) return;
+    const JsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!JsPDF) {
+      showToast('Impossible de générer le PDF : bibliothèque jsPDF non chargée.', 5000);
+      return;
+    }
+    try {
+      const fmt = FORMATS[state.format];
+      // jsPDF impose une orientation : pour le thermique (50 × 30 mm), « landscape »
+      // est indispensable pour conserver 50 mm de large et 30 mm de haut.
+      const orientation = fmt.pageWidth > fmt.pageHeight ? 'landscape' : 'portrait';
+      const doc = new JsPDF({
+        unit: 'mm',
+        format: [fmt.pageWidth, fmt.pageHeight],
+        orientation,
+        compress: true,
+        floatPrecision: 4
+      });
+      const opts = {
+        format: state.format,
+        showMeta: state.metaAvailable && state.showMeta
+      };
+      let pages = 0;
+      for (let start = 0; start < selected.length; start += fmt.perPage) {
+        if (start > 0) doc.addPage([fmt.pageWidth, fmt.pageHeight], orientation);
+        pages++;
+        const chunk = selected.slice(start, start + fmt.perPage);
+        chunk.forEach((it, k) => {
+          const col = k % fmt.cols;
+          const row = Math.floor(k / fmt.cols);
+          const x = col * fmt.labelWidth;
+          // A4 : 8 × 37 mm = 296 mm sur 297 mm → 0,5 mm en haut et en bas, sans espace entre étiquettes.
+          const y = state.format === 'a4' ? 0.5 + row * fmt.labelHeight : 0;
+          drawPdfLabel(doc, it, x, y, fmt.labelWidth, fmt.labelHeight, opts);
+        });
+      }
+      doc.save(`etiquettes_${isoToday()}.pdf`);
+      showToast(`PDF exporté : ${formatInt(selected.length)} ${plural(selected.length, 'étiquette', 'étiquettes')} sur ${formatInt(pages)} ${plural(pages, 'page', 'pages')}.`);
+    } catch (err) {
+      console.error(err);
+      showToast('Impossible de générer le PDF. Réessayez.', 5000);
+    }
+  }
+
+  /* ============================================================
+     Initialisation & écouteurs
+     ============================================================ */
+  function checkLibraries() {
+    const missing = [];
+    if (!window.XLSX) missing.push('SheetJS');
+    if (!window.pdfjsLib) missing.push('pdf.js');
+    if (!window.JsBarcode) missing.push('JsBarcode');
+    if (!window.jspdf || !window.jspdf.jsPDF) missing.push('jsPDF');
+    if (missing.length) {
+      els.libWarningText.textContent = `Bibliothèques non chargées : ${missing.join(', ')}. Vérifiez votre connexion Internet, puis rechargez la page pour activer l’extraction et les codes-barres.`;
+      els.libWarning.classList.remove('hidden');
+      return false;
+    }
+    els.libWarning.classList.add('hidden');
+    return true;
+  }
+
+  let dragDepth = 0;
+  function showDropOverlay() {
+    els.dropOverlay.classList.remove('hidden');
+    els.dropOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function hideDropOverlay() {
+    dragDepth = 0;
+    els.dropOverlay.classList.add('hidden');
+    els.dropOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function init() {
+    // Bibliothèques
+    checkLibraries();
+
+    // Fichier
+    els.chooseBtn.addEventListener('click', (e) => { e.stopPropagation(); openFilePicker(); });
+    els.dropzone.addEventListener('click', (e) => { if (!e.target.closest('button')) openFilePicker(); });
+    els.fileInput.addEventListener('change', () => {
+      const file = els.fileInput.files && els.fileInput.files[0];
+      if (file) loadFile(file);
+      els.fileInput.value = '';
+    });
+    els.errorChooseBtn.addEventListener('click', openFilePicker);
+    els.errorHomeBtn.addEventListener('click', resetToIdle);
+    els.newFileTop.addEventListener('click', resetToIdle);
+
+    // Glisser-déposer (fenêtre entière)
+    window.addEventListener('dragenter', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      showDropOverlay();
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (!dragDepth && els.dropOverlay.classList.contains('hidden')) return;
+      if (e.relatedTarget === null) { hideDropOverlay(); return; }
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) hideDropOverlay();
+    });
+    window.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      hideDropOverlay();
+      const files = e.dataTransfer ? e.dataTransfer.files : null;
+      if (!files || !files.length) return;
+      if (files.length > 1) showToastInfo('Un seul fichier est traité à la fois : le premier a été utilisé.');
+      loadFile(files[0]);
+    });
+
+    // Recherche
+    els.searchInput.addEventListener('input', () => {
+      state.query = els.searchInput.value;
+      applySearchVisibility();
+      updateSelectionUI();
+    });
+    els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.query) { e.preventDefault(); clearSearch(); }
+    });
+    els.searchClear.addEventListener('click', clearSearch);
+    els.resetSearchBtn.addEventListener('click', clearSearch);
+
+    // Sélection dans la grille
+    els.labelGrid.addEventListener('change', (e) => {
+      const input = e.target.closest('.card-input');
+      if (!input) return;
+      const id = Number(input.dataset.id);
+      const item = state.items.find((it) => it.id === id);
+      if (!item) return;
+      item.selected = input.checked;
+      const card = input.closest('.label-card');
+      if (card) card.classList.toggle('is-selected', input.checked);
+      updateSelectionUI();
+    });
+    els.selectAllBtn.addEventListener('click', () => setVisibleSelection(true));
+    els.deselectAllBtn.addEventListener('click', () => setVisibleSelection(false));
+
+    // Options
+    els.metaToggle.addEventListener('change', () => {
+      if (!state.metaAvailable) { els.metaToggle.checked = false; return; }
+      state.showMeta = els.metaToggle.checked;
+      if (state.phase === 'ready') renderGrid();
+      schedulePrintUpdate();
+    });
+    document.querySelectorAll('input[name="printFormat"]').forEach((radio) => {
+      radio.addEventListener('change', () => { if (radio.checked) setFormat(radio.value); });
+    });
+
+    // Impression & export
+    els.printBtn.addEventListener('click', printLabels);
+    els.exportBtn.addEventListener('click', exportPdf);
+    window.addEventListener('beforeprint', () => { if (state.phase === 'ready') buildPrintDOM(); });
+
+    syncFormatUI();
+    updateSelectionUI();
+    setPhase('idle');
+  }
+
+  init();
+})();
+
+  </script>
+</body>
+</html>
